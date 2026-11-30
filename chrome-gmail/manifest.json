@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Business OS – Gmail approvals",
+  "version": "1.0.0",
+  "description": "Checks Gmail for replies to Business OS backlink submissions.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr/R/SaAk2HFUg26dabO1BCWXl8Tnep1/Xk9wnGaBZ+IuKaJwQi4PIHLuoYetn1ZfzU9iPUt8xSgU+oVVcAII6hMRCzbSeXvKUILK4A+7x+vaYtajvgtszQt/gQR//fgSc5pZP2sF5JkSNzvj5ai61hpo3g4clIyqGOuiwu7RiZOEvhvt4MucT58Mdp3y9NxR0w2L8ZMXv31IxjwzE7xxPt0LGl/KN6dC5K2+zN1xODSG7jH7BjZI/mkVKGANzS7Ua0IsW3M+iuEQ3FVvPt4taKazYxP7Rr/2NmoZNiUZCW5XiLFT/c3jxdyaSMuEwa14BSXRwyGGf7X8lQtw9Z6NRQIDAQAB",
+  "permissions": ["alarms", "scripting", "storage"],
+  "host_permissions": ["https://mail.google.com/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "worker.mjs", "type": "module" },
+  "action": { "default_title": "Business OS: подключить открытый Gmail" }
+}

@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "imapflow": "2.12.2",
+    "postal-mime": "4.2.1"
+  }
+}

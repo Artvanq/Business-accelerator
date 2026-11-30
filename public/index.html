@@ -1,0 +1,1643 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business OS · Управление бизнесом и продвижением</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/i18n-dom.js"></script>
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/settings.js"></script>
+  <script type="module" src="/crm.js"></script>
+  <script type="module" src="/seo.js"></script>
+  <script type="module" src="/seo-audit.js"></script>
+  <script type="module" src="/goals.js"></script>
+  <script type="module" src="/outreach.js"></script>
+  <script type="module" src="/growth.js"></script>
+  <script type="module" src="/processes.js"></script>
+  <script type="module" src="/terminal-ui.js"></script>
+  <script type="module" src="/chat-ui.js"></script>
+  <script type="module" src="/finance.js"></script>
+  <script type="module" src="/timetracker.js"></script>
+  <script type="module" src="/wiki.js"></script>
+  <script type="module" src="/clients.js"></script>
+  <script type="module" src="/rules.js"></script>
+  <script type="module" src="/analytics.js"></script>
+  <script type="module" src="/catalog.js"></script>
+  <script type="module" src="/forms.js"></script>
+  <script type="module" src="/bookings.js"></script>
+  <script type="module" src="/tickets.js"></script>
+  <script type="module" src="/proposals.js"></script>
+  <script type="module" src="/team.js"></script>
+  <script type="module" src="/projects.js"></script>
+  <script type="module" src="/webhooks.js"></script>
+  <script type="module" src="/competitors.js"></script>
+  <script type="module" src="/surveys.js"></script>
+  <script type="module" src="/inventory.js"></script>
+  <script type="module" src="/vendors.js"></script>
+  <script type="module" src="/campaigns.js"></script>
+  <script type="module" src="/okrs.js"></script>
+  <script type="module" src="/meetings.js"></script>
+  <script type="module" src="/contracts.js"></script>
+  <script type="module" src="/promo.js"></script>
+  <script type="module" src="/shell.js"></script>
+</head>
+<body>
+  <div id="aa-splash" class="aa-splash" aria-hidden="true">
+    <div class="aa-splash-box">
+      <div class="aa-splash-ring"><img src="/logo.svg" alt="Business OS"></div>
+      <div class="aa-splash-name">Business OS</div>
+      <div class="aa-splash-sub" data-i18n="splashSub">Командний центр управління бізнесом</div>
+    </div>
+  </div>
+  <a class="skip-link" href="#main-workspace" data-i18n="skipToContent">До вмісту</a>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="logo" src="/logo.svg" alt="Business OS">
+      <div class="brand-copy">Business OS <small data-i18n="brandSub">Термінал управління</small></div>
+      <button id="btn-rail-collapse" class="rail-collapse-btn" type="button" title="Згорнути / розгорнути панель" aria-label="Toggle sidebar">⇤</button>
+    </div>
+
+    <div id="profile-pill-box" class="stack-pill-box" role="button" tabindex="0" title="Відкрити профіль бізнесу">
+      <div>
+        <small data-i18n="activeProfile">Активний бізнес</small>
+        <strong id="sidebar-company-label">Завантаження…</strong>
+      </div>
+      <span>🏢</span>
+    </div>
+
+    <button id="btn-cmd-open" class="cmd-trigger" type="button" title="Швидкий пошук і дії (Ctrl+K)">
+      <span data-i18n="quickSearch">🔍 Швидкий пошук…</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+
+    <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav-wrap" data-i18n="sections">Розділи</button>
+
+    <div id="sidebar-nav-wrap" class="sidebar-nav-wrap">
+      <button id="nav-home" class="nav-home" type="button">🏠 <span data-i18n="navHome">Рабочий стол</span></button>
+      <div id="nav-recent-box" class="nav-recent-box" hidden>
+        <span class="nav-label" data-i18n="navRecent">Недавние</span>
+        <div id="nav-recent" class="nav-group-items"></div>
+      </div>
+
+      <details class="nav-group" data-group="promo" open>
+        <summary>🚀 <span data-i18n="grpPromo">Продвижение</span></summary>
+        <div class="nav-group-items">
+          <button id="open-promo" type="button">📈 <span data-i18n="btnPromo">Сводка продвижения</span></button>
+          <button id="open-keywords" type="button">🔑 <span data-i18n="btnKeywords">Позиции ключей</span></button>
+          <button id="open-ai-visibility" type="button">🤖 <span data-i18n="btnAiVis">Видимость в ИИ</span></button>
+          <button id="open-serp" type="button">🏁 <span data-i18n="btnSerp">Конкуренты в выдаче</span></button>
+          <button id="open-content-plan" type="button">🗓 <span data-i18n="btnContentPlan">Контент-план</span></button>
+          <button id="open-seo" type="button">📊 <span data-i18n="btnSeo">Search Console</span></button>
+          <button id="open-seo-audit" type="button">🔎 <span data-i18n="btnSeoAudit">SEO-аудит страницы</span></button>
+          <button id="open-growth" type="button">Лиды и аудит по расписанию</button>
+          <button id="open-outreach" type="button">🔗 <span data-i18n="btnOutreach">Ссылки и аутрич</span></button>
+          <button id="open-campaigns" type="button">📣 <span data-i18n="btnCampaigns">Кампании и UTM</span></button>
+          <button id="open-competitors" type="button">⚔️ <span data-i18n="btnCompetitors">Конкуренты</span></button>
+        </div>
+      </details>
+
+      <details class="nav-group" data-group="sales" open>
+        <summary>💼 <span data-i18n="grpSales">Клиенты и продажи</span></summary>
+        <div class="nav-group-items">
+          <button id="open-crm" type="button">💼 <span data-i18n="btnCrm">CRM и сделки</span></button>
+          <button id="open-clients" type="button">👥 <span data-i18n="btnClients">Клиенты</span></button>
+          <button id="open-proposals" type="button">📄 <span data-i18n="btnProposals">Коммерческие предложения</span></button>
+          <button id="open-contracts" type="button">📜 <span data-i18n="btnContracts">Договоры</span></button>
+          <button id="open-forms" type="button">📝 <span data-i18n="btnForms">Формы заявок</span></button>
+          <button id="open-bookings" type="button">📅 <span data-i18n="btnBookings">Запись на встречи</span></button>
+          <button id="open-tickets" type="button">🎫 <span data-i18n="btnTickets">Поддержка</span></button>
+          <button id="open-surveys" type="button">⭐ <span data-i18n="btnSurveys">Отзывы и NPS</span></button>
+        </div>
+      </details>
+
+      <details class="nav-group" data-group="money">
+        <summary>💰 <span data-i18n="grpFinance">Деньги</span></summary>
+        <div class="nav-group-items">
+          <button id="open-finance" type="button">💰 <span data-i18n="btnFinance">Финансы и счета</span></button>
+          <button id="open-analytics" type="button">📈 <span data-i18n="btnAnalytics">Аналитика и прогноз</span></button>
+          <button id="open-catalog" type="button">📦 <span data-i18n="btnCatalog">Услуги и абонементы</span></button>
+          <button id="open-time" type="button">⏱ <span data-i18n="btnTime">Учёт времени</span></button>
+          <button id="open-vendors" type="button">🧾 <span data-i18n="btnVendors">Расходы и подрядчики</span></button>
+        </div>
+      </details>
+
+      <details class="nav-group" data-group="tasks">
+        <summary>📋 <span data-i18n="grpTasks">Задачи по направлениям</span></summary>
+        <nav id="areas" class="nav-group-items" aria-label="Areas"></nav>
+        <div class="nav-group-items">
+          <button id="open-brief" type="button">📋 <span data-i18n="btnBrief">Сводка дня</span></button>
+          <button id="open-chat-sidebar" type="button">💬 <span data-i18n="btnAiChat">ИИ-советник</span></button>
+        </div>
+      </details>
+
+      <details class="nav-group" data-group="more">
+        <summary>🧩 <span data-i18n="grpMore">Ещё</span></summary>
+        <div class="nav-group-items">
+          <button id="open-projects" type="button">🗂 <span data-i18n="btnProjects">Проекты</span></button>
+          <button id="open-goals" type="button">🎯 <span data-i18n="btnGoals">Цели и KPI</span></button>
+          <button id="open-okrs" type="button">🧭 <span data-i18n="btnOkrs">OKR и стратегия</span></button>
+          <button id="open-processes" type="button">⚡ <span data-i18n="btnProcesses">Бизнес-процессы</span></button>
+          <button id="open-rules" type="button">🤖 <span data-i18n="btnRules">Автоматизации</span></button>
+          <button id="open-wiki" type="button">📚 <span data-i18n="btnWiki">База знаний</span></button>
+          <button id="open-team" type="button">🧑‍🤝‍🧑 <span data-i18n="btnTeam">Команда</span></button>
+          <button id="open-meetings" type="button">🎙 <span data-i18n="btnMeetings">Заметки встреч</span></button>
+          <button id="open-inventory" type="button">🏷 <span data-i18n="btnInventory">Склад</span></button>
+        </div>
+      </details>
+
+      <details class="nav-group" data-group="system">
+        <summary>⚙️ <span data-i18n="navSystem">Настройки</span></summary>
+        <div class="nav-group-items">
+          <button id="open-business" type="button">🏢 <span data-i18n="btnBusiness">Профиль бизнеса</span></button>
+          <button id="open-settings" type="button">🔑 <span data-i18n="btnSettings">Интеграции и ключи ИИ</span></button>
+          <button id="open-webhooks" type="button">🔌 <span data-i18n="btnWebhooks">Вебхуки</span></button>
+          <button id="open-health" type="button">💚 <span data-i18n="btnHealth">Диагностика</span></button>
+          <a href="/api/backup/export" class="rail-backup-link">💾 <span data-i18n="btnBackup">Резервная копия (JSON)</span></a>
+          <button id="btn-seed-demo" type="button">✨ <span data-i18n="btnDemo">Загрузить демо-данные</span></button>
+        </div>
+      </details>
+
+      <p id="connection" role="status"></p>
+    </div>
+  </aside>
+
+  <header class="top">
+    <div class="page-title">
+      <span class="page-label" data-i18n="workspaceLabel">Робоча область</span>
+      <h1 id="heading">Overview</h1>
+      <p id="page-hint" data-i18n="pageHint">Дедлайни, чернетки, угоди та автоматизовані задачі</p>
+    </div>
+
+    <div class="controls">
+      <small id="mode-badge" class="badge" data-state="online" role="status">Планувальник онлайн</small>
+      <button id="add" type="button" class="primary">＋ <span data-i18n="btnNewTask">Нова задача</span></button>
+      <div id="lang-quick" class="pw-lang-pills" role="group" aria-label="Language">
+        <button type="button" class="pw-lang-btn active" data-lang-quick="uk">UK</button>
+        <button type="button" class="pw-lang-btn" data-lang-quick="en">EN</button>
+        <button type="button" class="pw-lang-btn" data-lang-quick="ru">RU</button>
+        <button type="button" class="pw-lang-btn" data-lang-quick="de">DE</button>
+      </div>
+      <button id="btn-notifications" type="button" class="icon-btn notif-btn" title="Центр сповіщень" aria-label="Notifications">🔔<span id="notif-badge" class="notif-badge" hidden>0</span></button>
+      <button id="btn-theme-quick" type="button" class="icon-btn" title="Перемкнути тему" aria-label="Toggle theme">☀️</button>
+      <button id="btn-prefs-toggle" type="button" class="icon-btn" aria-expanded="false" aria-controls="prefs-drawer" title="Параметри">⚙️</button>
+    </div>
+
+    <div id="prefs-drawer" class="preferences-fields" hidden>
+      <label class="theme-control"><span data-i18n="prefTheme">Тема</span>
+        <select id="theme-select">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="system">System</option>
+        </select>
+      </label>
+      <label class="theme-control"><span data-i18n="prefLang">Мова</span>
+        <select id="lang-select">
+          <option value="uk">Українська</option>
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="live-strip" class="live-strip" aria-label="Жива телеметрія бізнесу">
+      <div class="ls-group">
+        <span class="ls-item"><small data-i18n="lsPipeline">Воронка CRM</small><strong id="ls-pipeline">—</strong></span>
+        <span class="ls-sep"></span>
+        <span class="ls-item"><small data-i18n="lsOpenDeals">Угоди</small><strong id="ls-deals">—</strong></span>
+        <span class="ls-sep"></span>
+        <span class="ls-item"><small data-i18n="lsAttention">До уваги</small><strong id="ls-attention">—</strong></span>
+        <span class="ls-sep"></span>
+        <span class="ls-item"><small data-i18n="lsProcesses">Процеси</small><strong id="ls-processes">—</strong></span>
+        <span class="ls-sep"></span>
+        <span class="ls-item"><small data-i18n="lsProfit">Чистий прибуток</small><strong id="ls-profit">—</strong></span>
+        <span class="ls-sep"></span>
+        <span class="ls-item"><small data-i18n="lsAi">ІІ-провайдер</small><strong id="ls-ai">—</strong></span>
+      </div>
+      <div class="ls-group ls-right">
+        <button id="btn-live-timer" type="button" class="ls-btn timer-pill" title="Запустити або зупинити таймер">⏱ <span id="ls-timer-label">00:00:00</span></button>
+        <button id="btn-quick-chat" type="button" class="ls-btn">💬 <span data-i18n="lsAskAi">Запитати ІІ</span></button>
+        <button id="btn-strip-refresh" type="button" class="ls-btn" title="Оновити телеметрію">↻</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-workspace" tabindex="-1">
+    <section class="card portfolio-hero" id="business-hero" aria-label="Бізнес-зведення">
+      <div class="hero-top">
+        <div>
+          <span class="hero-kicker" id="hero-industry">BUSINESS COMMAND CENTER</span>
+          <div class="portfolio-value" id="hero-pipeline-val">$0</div>
+          <p class="hero-sub" id="hero-sub" data-i18n="heroSub">Открытые сделки в воронке и общее состояние бизнеса</p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="hero-btn" data-trigger="#open-promo">🚀 <span data-i18n="btnPromo">Продвижение</span></button>
+          <button type="button" class="hero-btn" data-trigger="#open-content-plan">🗓 <span data-i18n="btnContentPlan">Контент-план</span></button>
+          <button type="button" class="hero-btn" data-trigger="#open-crm">💼 <span data-i18n="heroCrm">Воронка CRM</span></button>
+          <button type="button" class="hero-btn" data-trigger="#open-finance">💰 <span data-i18n="heroFinance">Фінанси</span></button>
+          <button type="button" class="hero-btn" data-trigger="#open-brief">📋 <span data-i18n="heroBrief">Зведення дня</span></button>
+          <a href="/api/report/executive" target="_blank" rel="noopener" class="hero-btn" style="text-decoration:none;">🖨 <span data-i18n="heroReport">Звіт керівника (PDF)</span></a>
+        </div>
+      </div>
+      <div class="portfolio-facts">
+        <div><span data-i18n="factTasks">Всього задач</span><strong id="hero-tasks-total">0</strong></div>
+        <div><span data-i18n="factDone">Виконано</span><strong id="hero-tasks-done" class="up">0</strong></div>
+        <div><span data-i18n="factWon">Виграні угоди</span><strong id="hero-deals-won" class="up">0</strong></div>
+        <div><span data-i18n="factStale">Застряглі угоди (7+ дн)</span><strong id="hero-deals-stale">0</strong></div>
+        <div><span data-i18n="factGoals">Відстежувані цілі</span><strong id="hero-goals-total">0</strong></div>
+      </div>
+    </section>
+
+    <section id="metrics" class="grid kpis" aria-label="Task summary"></section>
+
+    <section class="board card" aria-labelledby="queue">
+      <div class="toolbar board-toolbar">
+        <h2 id="queue" data-i18n="taskQueue">Черга задач</h2>
+        <div class="row">
+          <input id="task-search" type="search" placeholder="Пошук задач…" aria-label="Search tasks" class="toolbar-search">
+          <select id="view" aria-label="View">
+            <option value="list">List</option>
+            <option value="kanban">Kanban</option>
+            <option value="attention">Needs attention</option>
+            <option value="calendar">Calendar</option>
+            <option value="history">Log</option>
+          </select>
+          <select id="filter" aria-label="Status">
+            <option value="">All statuses</option>
+          </select>
+          <select id="task-date-filter" aria-label="Дата запуска">
+            <option value="">Все даты запуска</option>
+            <option value="past">До сегодня</option>
+            <option value="today">Сегодня</option>
+            <option value="week">Ближайшие 7 дней</option>
+          </select>
+          <a href="/api/export/tasks.csv" class="btn-export" title="Export CSV">⬇ CSV</a>
+        </div>
+      </div>
+      <form id="task-views" class="row">
+        <select id="saved-task-view" aria-label="Сохранённые виды"></select>
+        <button id="apply-task-view" type="button">Открыть</button>
+        <button id="delete-task-view" type="button">Удалить вид</button>
+        <input id="task-view-name" type="text" maxlength="60" required aria-label="Название вида" placeholder="Название вида">
+        <button id="save-task-view" type="submit">Сохранить новый вид</button>
+        <small id="task-view-status" role="status"></small>
+      </form>
+      <div id="calendar-range" hidden>
+        <label>Period<select id="calendar-period"><option value="week">Week</option><option value="month">Month</option></select></label>
+        <label>Pick a date<input id="calendar-date" type="date"></label>
+      </div>
+      <p id="empty" hidden></p>
+      <ul id="tasks"></ul>
+    </section>
+  </main>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <dialog id="cmd-palette" class="cmd-dialog" aria-label="Швидкий пошук і команди">
+    <div class="cmd-box">
+      <div class="cmd-head">
+        <input id="cmd-input" type="search" placeholder="Перейти в розділ або виконати дію…" autocomplete="off" autofocus>
+        <kbd>Esc</kbd>
+      </div>
+      <div id="cmd-list" class="cmd-list" role="listbox"></div>
+    </div>
+  </dialog>
+
+  <!-- Floating AI Business Assistant Chat (FAB + Dock) -->
+  <button id="chat-fab" class="chat-fab" type="button" title="Чат с ИИ-агентами" aria-label="Open AI Business Chat">💬<span id="chat-fab-dot" class="chat-fab-dot" hidden></span></button>
+  <section id="chat-dock" class="chat-dock" hidden aria-label="Чат с ИИ-агентами">
+    <div class="chat-dock-head">
+      <div class="chat-dock-title">
+        <span id="chat-persona-ico">🧭</span>
+        <select id="chat-persona-select" aria-label="AI Persona"></select>
+      </div>
+      <div class="chat-dock-tools">
+        <button id="chat-clear" type="button" title="Очистить чат">🗑</button>
+        <button id="chat-close" type="button" title="Закрыть">×</button>
+      </div>
+    </div>
+    <div class="chat-dock-subbar">
+      <select id="chat-provider-select" aria-label="AI Provider"></select>
+      <span id="chat-status-pill" class="chat-status-pill">…</span>
+    </div>
+    <div id="chat-stream" class="chat-dock-stream"></div>
+    <form id="chat-form" class="chat-dock-form">
+      <textarea id="chat-input" rows="1" placeholder="Спросите про задачи, сделки, стратегию…" maxlength="4000"></textarea>
+      <button id="chat-send" type="submit" class="primary" title="Отправить">➤</button>
+    </form>
+  </section>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <!-- Existing Business Management Dialogs (all IDs preserved 100%) -->
+  <dialog id="editor" class="modal">
+    <form id="form">
+      <h2 id="dialog-title"></h2>
+      <label>Title<input name="title" maxlength="160" required></label>
+      <label>Area<select name="area" required></select></label>
+      <label id="document-kind-field" hidden>Document<select name="documentKind"><option value="quote">Quote</option><option value="contract">Contract</option></select></label>
+      <label>Linked deal<select name="dealId"><option value="">No deal</option></select></label>
+      <label>Start at<input name="due" type="datetime-local"></label>
+      <label>Repeat<select name="repeat"><option value="0">No repeat</option><option value="1">Every 24 hours</option><option value="7">Every 7 days</option><option value="30">Every 30 days</option></select></label>
+      <label class="check"><input type="checkbox" name="automate" checked> Prepare content on schedule</label>
+      <div id="workflow-inputs">
+        <label>Input data (JSON)<textarea name="inputs" rows="5" maxlength="12000" spellcheck="false">{}</textarea></label>
+        <button id="workflow-example" type="button">Insert example</button>
+      </div>
+      <div id="ai-options">
+        <label class="check"><input type="checkbox" name="aiEnabled"> Prepare a version with AI</label>
+        <label id="ai-provider-field" hidden>AI provider<select name="aiProvider"><option value="">Auto (first ready)</option><option value="claude-cli">Claude (подписка CLI)</option><option value="codex-cli">Codex (подписка CLI)</option><option value="gemini-cli">Gemini (подписка CLI)</option><option value="openai">OpenAI (API)</option><option value="gemini">Google Gemini (API)</option><option value="anthropic">Anthropic Claude (API)</option></select></label>
+        <label id="ai-search-option" class="check" hidden><input type="checkbox" name="aiSearch"> Use web search</label>
+        <small id="ai-input-help" hidden>Uses an installed subscription CLI (Claude, Codex, Gemini) or configured API provider with the task title, input data, and business profile.</small>
+      </div>
+      <label hidden>Draft<textarea name="draft" rows="10" maxlength="8000"></textarea></label>
+      <p id="social-char-count" class="char-count" hidden></p>
+      <details id="workflow-result" hidden><summary id="workflow-summary"></summary><pre id="workflow-output"></pre><button id="use-result" type="button" hidden>Copy result to draft</button></details>
+      <details id="task-seo-report" hidden><summary>Google Search Console report</summary><pre id="task-seo-output"></pre><button id="reload-seo-task" type="button" hidden>Refresh card</button></details>
+      <section id="task-seo-audit" hidden>
+        <h3 data-i18n="auTaskPlan">План SEO-исправлений</h3>
+        <p id="task-seo-audit-url"></p>
+        <pre id="task-seo-audit-actions"></pre>
+        <button id="task-seo-audit-repeat" type="button" data-i18n="auVerify">Проверить исправления</button>
+      </section>
+      <details id="task-ai-result" hidden><summary>AI draft</summary><pre id="task-ai-output"></pre><button id="use-ai-draft" type="button" hidden>Copy to draft</button><button id="reload-ai-task" type="button" hidden>Refresh card</button></details>
+      <details id="workflow-rerun" hidden><summary>Rerun automatic preparation</summary>
+        <label>Input data for this task<textarea name="rerunInputs" rows="5" maxlength="12000" spellcheck="false"></textarea></label>
+        <button id="rerun" type="button">Run preparation</button>
+      </details>
+      <details id="task-history" hidden><summary>Task history</summary><ul id="task-events"></ul></details>
+      <details id="task-process" hidden><summary id="task-process-title"></summary><p id="task-process-status"></p><pre id="task-process-handoff"></pre></details>
+      <a id="print-quote" target="_blank" rel="noopener" hidden>Open quote for printing</a>
+      <section id="signature-panel" hidden>
+        <h3>Contract signing</h3>
+        <p id="signature-status"></p>
+        <label id="signature-reference-field">Reference number or copy location<input name="signatureReference" maxlength="250"></label>
+        <button id="signature-sent" type="button" hidden>Mark as sent</button>
+        <button id="signature-signed" type="button" hidden>Mark as signed</button>
+        <button id="signature-declined" type="button" hidden>Mark as declined</button>
+        <details id="dropbox-sign-panel" hidden>
+          <summary>Dropbox Sign e-signature</summary>
+          <p id="dropbox-status" role="status"></p>
+          <div id="dropbox-send-fields" hidden>
+            <label>PDF of the approved version<input id="dropbox-pdf" type="file" accept="application/pdf,.pdf"></label>
+            <label>First signer name<input id="dropbox-name" maxlength="160"></label>
+            <label>First signer email<input id="dropbox-email" type="email" maxlength="250"></label>
+            <label>Second signer name (optional)<input id="dropbox-second-name" maxlength="160"></label>
+            <label>Second signer email<input id="dropbox-second-email" type="email" maxlength="250"></label>
+            <button id="dropbox-send" type="button" class="primary">Send PDF for signature</button>
+          </div>
+          <div id="dropbox-recovery" hidden>
+            <label>Dropbox Sign request ID<input id="dropbox-request-id" maxlength="64"></label>
+            <button id="dropbox-recover" type="button">Link existing request</button>
+            <button id="dropbox-absent" type="button">Confirm no request exists</button>
+          </div>
+          <button id="dropbox-refresh" type="button" hidden>Refresh signature status</button>
+          <button id="dropbox-reset" type="button" hidden>Clear test request mark</button>
+          <a id="dropbox-download" hidden>Download signed PDF</a>
+        </details>
+      </section>
+      <section id="social-post" hidden>
+        <h3>Social publishing</h3>
+        <p id="social-status" role="status"></p>
+        <ul id="social-channels-list"></ul>
+        <div id="social-publish-controls" hidden>
+          <label>Image URL (optional; required for Instagram)<input id="social-image-url" type="url" maxlength="2000" placeholder="https://example.com/image.jpg"></label>
+          <label>Schedule date and time<input id="social-due" type="datetime-local"></label>
+          <div class="social-actions">
+            <button id="social-send" type="button" class="primary">Publish selected</button>
+            <button id="social-schedule" type="button">Schedule selected</button>
+          </div>
+        </div>
+      </section>
+      <section id="cms-publish" hidden>
+        <h3>CMS article publishing</h3>
+        <p id="cms-status" role="status"></p>
+        <div id="cms-controls" hidden>
+          <label>CMS platform<select id="cms-platform"></select></label>
+          <label>Publish mode<select id="cms-mode"><option value="draft">Save as draft</option><option value="publish">Publish live</option></select></label>
+          <label>URL slug (optional)<input id="cms-slug" maxlength="96" placeholder="auto-generated-from-title"></label>
+          <label>Meta description / excerpt (optional)<textarea id="cms-excerpt" rows="2" maxlength="500"></textarea></label>
+          <button id="cms-send" type="button" class="primary">Send article to CMS</button>
+        </div>
+        <div id="cms-unknown-actions" class="social-actions" hidden>
+          <button id="cms-found" type="button">Article is in CMS</button>
+          <button id="cms-absent" type="button">Article is missing</button>
+        </div>
+      </section>
+      <label id="review-note" hidden>Review comment<textarea name="note" rows="2" maxlength="500"></textarea></label>
+      <p id="error" role="alert"></p>
+      <footer><button type="button" id="close">Close</button><button type="button" id="cancel-task" hidden>Cancel task</button><button type="submit" value="save">Save</button><button type="submit" value="revise" hidden>Request changes</button><button class="primary" type="submit" value="approve" hidden>Approve</button><button class="primary" type="submit" value="resubmit" hidden>Submit for review</button><button class="primary" type="submit" value="done" hidden>Complete</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="modal" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <h2 id="settings-title">Integration settings</h2>
+      <div id="ai-providers-overview" class="ai-providers-overview"></div>
+      <label>Profile<select name="profile"><option value="">New profile</option></select></label>
+      <label>Service name<input name="integration" maxlength="80" required placeholder="e.g. OpenAI or Google Search Console"></label>
+      <label>Parameters (JSON)<textarea name="parameters" rows="4" spellcheck="false" aria-describedby="parameters-help">{}</textarea></label>
+      <small id="parameters-help">Specify the model, project ID, site URL and other regular parameters. Use the key fields below for tokens and passwords.</small>
+      <small>For Telegram, create a Telegram profile, add a BOT_TOKEN key and set chat_id in the JSON parameters, e.g. {"chat_id":"@example_channel"}.</small>
+      <small>For LinkedIn, create a LinkedIn profile with {"author_urn":"urn:li:organization:12345"} (or urn:li:person:...) and an ACCESS_TOKEN key.</small>
+      <small>For Facebook, create a Facebook profile with {"page_id":"123456789"} and a PAGE_TOKEN key.</small>
+      <small>For Instagram, create an Instagram profile with {"ig_user_id":"123456789"} and an ACCESS_TOKEN key.</small>
+      <small>For X, create an X profile with an ACCESS_TOKEN key (OAuth 2.0 user token with tweet.write) and optional {"handle":"yourhandle"}.</small>
+      <small>For emailing SEO reports, create a profile named “Email (SMTP)”. JSON parameters: host, port (465 or 587), from, from_name, user. Key: PASSWORD (for Gmail — an app password).</small>
+      <small>Для подтверждений по бэклинкам создайте профиль «Email (IMAP)». Параметры JSON: enabled (true), host, user, port (по умолчанию 993), mailbox (по умолчанию INBOX). Ключ: PASSWORD.</small>
+      <small>For Google Search Console, create a profile with that name. JSON parameters: site_url and client_id. Keys: CLIENT_SECRET and REFRESH_TOKEN with webmasters.readonly access.</small>
+      <small>For WordPress, create a WordPress profile with {"site_url":"https://example.com","username":"editor"} and an APP_PASSWORD key.</small>
+      <small>For Shopify, create a Shopify profile with {"shop_domain":"store.myshopify.com","blog_id":"123456"} and an ACCESS_TOKEN key.</small>
+      <small>For Webflow, create a Webflow profile with {"collection_id":"...","site_url":"https://example.com/blog"} and an API_TOKEN key.</small>
+      <small>ИИ-агенты по подпискам (Claude CLI, Codex CLI, Gemini CLI) подключаются автоматически, если CLI установлены и авторизованы. Чтобы переопределить модель или отключить CLI, создайте профиль «Claude CLI», «Codex CLI» или «Gemini CLI» с параметрами {"model":"...","enabled":true}.</small>
+      <small>For API keys, create an OpenAI profile (model + API_KEY), a Gemini profile (optional model, default gemini-2.5-flash + API_KEY), or an Anthropic profile (optional model, default claude-sonnet-4-20250514 + API_KEY).</small>
+      <small>To estimate token costs, add tokenPrices to the OpenAI profile. Example with placeholder prices: {"tokenPrices":{"your-model":{"input":1,"cachedInput":0.1,"output":2}}}. Rates are in USD per million tokens.</small>
+      <small>Add dailyRequestLimit to the OpenAI profile to limit dispatches in a rolling 24-hour window. Example: {"dailyRequestLimit":20}.</small>
+      <small>For signing, create a Dropbox Sign profile with an API_KEY key. To enable live sending, set the parameter {"test_mode":false}.</small>
+      <fieldset>
+        <legend>Access keys</legend>
+        <div id="stored-keys"></div>
+        <div id="key-fields"></div>
+        <button id="add-key" type="button">Add or replace key</button>
+      </fieldset>
+      <p id="settings-status" role="status"></p>
+      <footer><button type="button" id="close-settings">Close</button><button type="submit" class="primary">Save</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="business-dialog" class="modal" aria-labelledby="business-title">
+    <form id="business-form">
+      <h2 id="business-title">Business profile</h2>
+      <label>Company<input name="company" maxlength="1000"></label>
+      <label>Industry<input name="industry" maxlength="200" list="industry-options" placeholder="e.g. SaaS, e-commerce, local services"></label>
+      <datalist id="industry-options"><option value="Professional services"><option value="E-commerce"><option value="SaaS / Software"><option value="Local business"><option value="B2B / Manufacturing"><option value="Agency"><option value="Healthcare"><option value="Real estate"><option value="Education"><option value="Hospitality"></datalist>
+      <label>Country / market<input name="country" maxlength="200" placeholder="e.g. United States, Germany, Global"></label>
+      <label>Content language<input name="language" maxlength="100" placeholder="English"></label>
+      <label>Currency<input name="currency" maxlength="3" pattern="[A-Za-z]{3}" placeholder="USD"></label>
+      <label>Website<input name="website" type="url" maxlength="1000"></label>
+      <label>Target audience<input name="audience" maxlength="1000"></label>
+      <label>Business description<textarea name="summary" rows="4" maxlength="1000"></textarea></label>
+      <p id="business-status" role="status"></p>
+      <footer><button type="button" id="close-business">Close</button><button class="primary" type="submit">Save</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="crm-dialog" class="modal" aria-labelledby="crm-title">
+    <header><h2 id="crm-title">CRM & deals</h2><button id="close-crm" type="button">Close</button></header>
+    <section id="crm-pipeline">
+      <div class="toolbar">
+        <label>Search deals<input id="deal-search" type="search" placeholder="Name, client or contact"></label>
+        <select id="deal-activity-filter" aria-label="Следующее действие">
+          <option value="">Все сделки</option>
+          <option value="overdue">Просрочено</option>
+          <option value="today">На сегодня</option>
+          <option value="missing">Без следующего действия</option>
+          <option value="upcoming">Запланировано</option>
+        </select>
+        <button id="new-deal" class="primary">New deal</button>
+        <button id="open-deal-analytics" type="button">Pipeline analytics</button>
+        <a href="/api/export/deals.csv" class="btn-export">⬇ CSV</a>
+      </div>
+      <p id="deal-activity-status" role="status" hidden></p>
+      <div id="deal-stages"></div>
+    </section>
+    <section id="deal-analytics" hidden aria-labelledby="deal-analytics-title">
+      <div class="toolbar">
+        <h3 id="deal-analytics-title">Pipeline analytics</h3>
+        <label>Deal created<select id="deal-analytics-period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="0">All time</option></select></label>
+        <button id="back-to-pipeline" type="button">Back to pipeline</button>
+      </div>
+      <div id="deal-analytics-result" hidden>
+        <dl id="deal-analytics-totals"></dl>
+        <p>Conversion shows the share of deals that entered a stage and reached the next pipeline stage. Average time counts completed stage visits.</p>
+        <div class="seo-table"><table><caption>Pipeline stages</caption><thead><tr><th scope="col">Stage</th><th scope="col">Reached</th><th scope="col">Current</th><th scope="col">Conversion</th><th scope="col">Average time</th></tr></thead><tbody id="deal-analytics-stages"></tbody></table></div>
+        <h4>Open deals stuck in one stage for 7+ days</h4>
+        <ul id="deal-analytics-stale"></ul>
+        <h4>Loss reasons</h4><ul id="deal-analytics-losses"></ul>
+      </div>
+    </section>
+    <form id="deal-form" hidden>
+      <h3 id="deal-form-title"></h3>
+      <label>Deal name<input name="title" maxlength="160" required></label>
+      <label>Client or company<input name="client" maxlength="160" required></label>
+      <div class="deal-fields">
+        <label>Email<input name="email" type="email" maxlength="200"></label>
+        <label>Phone<input name="phone" type="tel" maxlength="80"></label>
+        <label>Stage<select name="stage" required></select></label>
+        <label id="deal-loss-reason" hidden>Loss reason<input name="lossReason" maxlength="160" list="deal-loss-suggestions"></label>
+        <datalist id="deal-loss-suggestions"><option value="Budget mismatch"><option value="Timing mismatch"><option value="Chose another provider"><option value="Client stopped responding"><option value="Project cancelled"></datalist>
+        <label>Amount<input name="amount" type="number" min="0" max="1000000000000" step="any"></label>
+        <label>Currency<input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required></label>
+        <label>Auto-task on stage change<select name="followupDays" aria-describedby="followup-help">
+          <option value="">Off</option><option value="0">Immediately</option><option value="1">In 1 day</option><option value="2">In 2 days</option><option value="3">In 3 days</option><option value="7">In 7 days</option>
+        </select></label>
+      </div>
+      <small id="followup-help">Applies when a deal is created or moves to the next stage. No task is created for deals closed as lost.</small>
+      <label>Notes<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+      <section id="deal-links" hidden>
+        <h3>Deal tasks</h3><ul id="deal-tasks"></ul>
+        <button id="deal-followup" type="button">Schedule follow-up</button>
+        <button id="deal-estimate" type="button">Create quote task</button>
+        <button id="deal-contract" type="button">Create contract task</button>
+        <button id="deal-invoice" type="button">💰 Create invoice</button>
+        <details><summary>Stage history</summary><ul id="deal-history"></ul></details>
+      </section>
+      <footer><button id="back-to-deals" type="button">Back to pipeline</button><button class="primary" type="submit">Save</button></footer>
+    </form>
+    <p id="crm-status" role="status"></p>
+  </dialog>
+
+  <dialog id="seo-dialog" class="modal" aria-labelledby="seo-title">
+    <header><h2 id="seo-title">Google Search Console metrics</h2><button type="button" id="close-seo">Close</button></header>
+    <form id="seo-form">
+      <label>Period<select name="days"><option value="7">7 days</option><option value="28" selected>28 days</option><option value="90">90 days</option></select></label>
+      <button class="primary" type="submit">Load report</button>
+      <button id="schedule-seo-report" type="button">Create weekly task</button>
+    </form>
+    <p id="seo-status" role="status"></p>
+    <section id="seo-results" hidden>
+      <p id="seo-period"></p>
+      <dl id="seo-totals"></dl>
+      <div class="seo-table">
+        <table><caption>Top queries by clicks</caption><thead><tr><th scope="col">Query</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Position</th></tr></thead><tbody id="seo-queries"></tbody></table>
+      </div>
+      <p id="seo-empty" hidden>Google returned no queries for this period.</p>
+    </section>
+  </dialog>
+
+  <dialog id="seo-audit-dialog" class="modal" aria-labelledby="seo-audit-title">
+    <header><h2 id="seo-audit-title">HTML audit</h2><button type="button" id="close-seo-audit">Close</button></header>
+    <form id="seo-audit-form">
+      <label><span data-i18n="auPageUrl">Page URL (optional)</span><input name="pageUrl" type="url" maxlength="1000" placeholder="https://example.com/page"></label>
+      <label><span data-i18n="auTarget">Backlink target URL (optional)</span><input name="backlinkTarget" type="url" maxlength="1000" placeholder="https://your-site.example/page"></label>
+      <small data-i18n="auTargetHint">To check a backlink, enter the linking page URL above and provide its HTML.</small>
+      <label><span data-i18n="auUpload">Upload HTML</span><input type="file" name="htmlFile" accept=".html,.htm,text/html"></label>
+      <label><span data-i18n="auPaste">Or paste page HTML</span><textarea name="htmlText" rows="5" spellcheck="false"></textarea></label>
+      <small data-i18n="auLocal">Checks the supplied HTML in this browser, without loading the page or its resources.</small>
+      <button class="primary" type="submit" data-i18n="auRun">Run HTML audit</button>
+    </form>
+    <p id="seo-audit-status" role="status"></p>
+    <section id="seo-audit-results" hidden>
+      <dl id="seo-audit-facts"></dl>
+      <fieldset id="seo-audit-plan" hidden>
+        <legend data-i18n="auPlan">План исправлений</legend>
+        <ul id="seo-audit-findings"></ul>
+        <button id="seo-audit-task" type="button" data-i18n="auMakeTask">Открыть черновик SEO-задачи</button>
+      </fieldset>
+    </section>
+    <section id="backlink-result" hidden>
+      <h3 data-i18n="auBlResult">Backlink result</h3><p id="backlink-count"></p><ul id="backlink-samples"></ul>
+      <button id="backlink-save" type="button" data-i18n="auBlSave">Save backlink check</button><p id="backlink-status" role="status"></p>
+    </section>
+    <details id="backlink-history"><summary data-i18n="auBlHistory">Recent backlink checks</summary><p id="backlink-history-status" role="status"></p><ol id="backlink-history-items"></ol></details>
+  </dialog>
+
+  <dialog id="growth-dialog" class="modal" aria-labelledby="growth-title">
+    <header><h2 id="growth-title">Лиды и аудит по расписанию</h2><button id="close-growth" type="button">Закрыть</button></header>
+    <form id="growth-form">
+      <fieldset>
+        <legend>Поиск лидов</legend>
+        <div class="deal-fields">
+          <label><input type="checkbox" name="leadsEnabled"> Искать по расписанию</label>
+          <label>Тип компаний<input name="query" maxlength="200" placeholder="Hausverwaltung"></label>
+          <label>Регион<input name="location" maxlength="200" placeholder="Riesa"></label>
+          <label>Код страны<input name="country" maxlength="2" required></label>
+          <label>Код языка<input name="language" maxlength="2" required></label>
+          <label>Период (дней)<select name="leadDays"></select></label>
+        </div>
+        <p id="growth-lead-status" role="status"></p>
+        <button type="submit" value="leads">Найти сейчас</button>
+      </fieldset>
+      <fieldset>
+        <legend>Технический аудит</legend>
+        <div class="deal-fields">
+          <label><input type="checkbox" name="auditEnabled"> Проверять по расписанию</label>
+          <label>Период (дней)<select name="auditDays"></select></label>
+          <label>Дополнительные страницы (по одному пути в строке)<textarea name="auditPaths" rows="3" placeholder="/kontakt"></textarea></label>
+        </div>
+        <p id="growth-audit-status" role="status"></p>
+        <button type="submit" value="audit">Проверить сейчас</button>
+      </fieldset>
+      <button type="submit" class="primary">Сохранить расписание</button>
+      <p id="growth-status" role="status"></p>
+    </form>
+    <h3>Найденные кандидаты</h3>
+    <ul id="growth-leads" class="card-list"></ul>
+    <h3>Отчёты аудита</h3>
+    <div id="growth-audits"></div>
+  </dialog>
+
+  <dialog id="goals-dialog" class="modal" aria-labelledby="goals-title">
+    <header><h2 id="goals-title">Goals & KPIs</h2><button type="button" id="close-goals">Close</button></header>
+    <form id="goal-form">
+      <label>Goal name<input name="title" maxlength="120" required></label>
+      <div class="goal-fields">
+        <label>Unit<input name="unit" maxlength="30" placeholder="Leads, hours, USD"></label>
+        <label>Baseline<input name="baseline" type="number" step="any" required></label>
+        <label>Target<input name="target" type="number" step="any" required></label>
+        <label>Deadline<input name="due" type="date" required></label>
+      </div>
+      <label>Measurement source<select name="source" id="goal-source"></select></label>
+      <small>Automatic measurements are recorded at most once every 24 hours while the scheduler is running.</small>
+      <button type="submit" class="primary">Add goal</button>
+    </form>
+    <p id="goals-status" role="status"></p>
+    <button id="refresh-goals" type="button">Refresh goals</button>
+    <div id="goals-list"></div>
+  </dialog>
+
+  <dialog id="brief-dialog" class="modal" aria-labelledby="brief-title">
+    <header><h2 id="brief-title">Operations brief</h2><button type="button" id="close-brief">Close</button></header>
+    <p id="brief-status" role="status"></p>
+    <div id="brief-sections" hidden>
+      <section><h3>Tasks that need attention</h3><ul id="brief-attention"></ul></section>
+      <section><h3>Publications due in the next 24 hours</h3><ul id="brief-publications"></ul></section>
+      <section><h3>Open deals at the same stage for 7 days or more</h3><ul id="brief-deals"></ul></section>
+    </div>
+    <button id="refresh-brief" type="button">Refresh brief</button>
+  </dialog>
+
+  <dialog id="health-dialog" class="modal" aria-labelledby="health-title">
+    <header><h2 id="health-title">Scheduler diagnostics</h2><button type="button" id="close-health">Close</button></header>
+    <p id="health-status" role="status"></p>
+    <ul id="health-jobs"></ul>
+    <button id="refresh-health" type="button">Refresh</button>
+    <details id="ai-usage">
+      <summary>OpenAI usage</summary>
+      <p id="ai-request-budget"></p>
+      <label>Reporting period<select id="ai-usage-days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
+      <p id="ai-usage-status" role="status"></p>
+      <div class="seo-table" id="ai-usage-results" hidden>
+        <table><caption>Usage by model</caption><thead><tr><th scope="col">Model</th><th scope="col">Requests</th><th scope="col">Failed</th><th scope="col">Input</th><th scope="col">Cached input</th><th scope="col">Output</th><th scope="col">Estimated token cost</th></tr></thead><tbody id="ai-usage-rows"></tbody></table>
+      </div>
+      <small>Token counts cover responses that returned usage data. Estimates exclude tool fees and use the configured rates at the time of each request.</small>
+    </details>
+  </dialog>
+
+  <dialog id="process-dialog" class="modal" aria-labelledby="process-title">
+    <header><h2 id="process-title">Business processes</h2><button type="button" id="close-processes">Close</button></header>
+    <div id="process-overview">
+      <div class="toolbar">
+        <button id="new-process" type="button" class="primary">New process</button>
+        <button id="reload-processes" type="button">Refresh list</button>
+      </div>
+      <div id="process-runs"></div>
+    </div>
+    <form id="process-form" hidden>
+      <label>Template<select name="template"></select></label>
+      <label>Process name<input name="title" required maxlength="120"></label>
+      <label>First step start<input name="due" type="datetime-local"></label>
+      <label>Linked deal<select name="dealId"></select></label>
+      <div id="process-steps"></div>
+      <button id="add-process-step" type="button">Add step</button>
+      <p>Each step starts after the previous one is completed.</p>
+      <footer><button id="back-processes" type="button">Back to list</button><button class="primary" type="submit">Start process</button></footer>
+    </form>
+    <p id="process-status" role="status"></p>
+  </dialog>
+
+  <dialog id="outreach-dialog" class="modal" aria-labelledby="outreach-title">
+    <header><h2 id="outreach-title">White-hat backlink outreach</h2><button type="button" id="close-outreach">Close</button></header>
+    <section id="outreach-list-view">
+      <div class="toolbar">
+        <select id="outreach-stage-filter" aria-label="Stage"><option value="">All stages</option></select>
+        <button id="new-outreach" type="button" class="primary">Add prospect</button>
+      </div>
+      <p id="outreach-summary"></p>
+      <form id="outreach-discovery">
+        <div class="deal-fields">
+          <label>Тематика площадок<input name="topic" maxlength="120"></label>
+          <label>Целевая страница<input name="targetPage" type="url" maxlength="1000"></label>
+          <label><input name="enabled" type="checkbox"> Искать ежедневно</label>
+          <label><input name="browserEnabled" type="checkbox"> Автоматически отправлять заявки в Chrome</label>
+          <label><input name="monitorLinks" type="checkbox"> Перепроверять размещённые ссылки раз в неделю</label>
+          <label>Имя отправителя<input name="senderName" maxlength="160" autocomplete="name"></label>
+          <label>Почта для ответа<input name="senderEmail" type="email" maxlength="200" autocomplete="email"></label>
+          <label>Почта для подтверждений в Chrome
+            <select name="webmailProvider">
+              <option value="">Не использовать веб-почту</option>
+              <option value="gmail">Gmail</option>
+              <option value="outlook">Outlook.com / Hotmail</option>
+              <option value="microsoft365">Microsoft 365</option>
+            </select>
+          </label>
+        </div>
+        <div class="toolbar">
+          <button type="submit">Сохранить настройки поиска</button>
+          <button type="submit" id="run-outreach-discovery">Искать сейчас</button>
+          <button type="submit" id="outreach-webmail-open">Открыть почту в Chrome</button>
+          <button type="submit" id="outreach-webmail-check">Проверить письма сейчас</button>
+        </div>
+        <p id="outreach-discovery-result" role="status"></p>
+        <p id="outreach-queue-status" role="status"></p>
+        <p id="outreach-webmail-status" role="status"></p>
+      </form>
+      <ul id="outreach-items"></ul>
+    </section>
+    <form id="outreach-form" hidden>
+      <h3 id="outreach-form-title"></h3>
+      <div class="deal-fields">
+        <label>Domain<input name="domain" maxlength="200" required placeholder="example.com"></label>
+        <label>Outreach type<select name="type"></select></label>
+        <label>Stage<select name="stage"></select></label>
+        <label>Contact name<input name="contactName" maxlength="120"></label>
+        <label>Contact email<input name="contactEmail" type="email" maxlength="200"></label>
+        <label>Anchor text<input name="anchorText" maxlength="160"></label>
+      </div>
+      <label>Prospect page URL<input name="url" type="url" maxlength="1000" placeholder="https://example.com/write-for-us"></label>
+      <label>Your target page URL<input name="targetPage" type="url" maxlength="1000" placeholder="https://yoursite.com/guide"></label>
+      <label>Live backlink URL (required for Live stage)<input name="liveUrl" type="url" maxlength="1000"></label>
+      <label>Notes<textarea name="notes" rows="3" maxlength="2000"></textarea></label>
+      <div id="outreach-pitch-box" hidden>
+        <label>Generated outreach pitch<textarea id="outreach-pitch-text" rows="8" readonly></textarea></label>
+      </div>
+      <section id="outreach-browser" hidden>
+        <h4>Размещение в Chrome</h4>
+        <div class="deal-fields">
+          <label>Имя отправителя<input name="browserName" maxlength="160" autocomplete="name"></label>
+          <label>Почта для ответа<input name="browserEmail" type="email" maxlength="200" autocomplete="email"></label>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="outreach-browser-fill">Открыть и заполнить в Chrome</button>
+          <button type="button" id="outreach-browser-submit">Отправить заявку в Chrome</button>
+        </div>
+        <p id="outreach-browser-result" role="status"></p>
+      </section>
+      <footer>
+        <button id="outreach-back" type="button">Back to list</button>
+        <button id="outreach-pitch" type="button" hidden>Generate pitch email</button>
+        <button id="outreach-task" type="button" hidden>Create outreach task</button>
+        <button id="outreach-verify" type="button" hidden>Проверить URL публикации в Chrome</button>
+        <button id="outreach-delete" type="button" hidden>Delete</button>
+        <button class="primary" type="submit">Save</button>
+      </footer>
+    </form>
+    <p id="outreach-status" role="status"></p>
+  </dialog>
+
+  <!-- Finance, Invoicing & Cash Flow Dialog (Odoo / Bonsai / HoneyBook inspired) -->
+  <dialog id="finance-dialog" class="modal modal-wide" aria-labelledby="finance-title">
+    <header>
+      <h2 id="finance-title">💰 Finance, Invoices &amp; Cash Flow</h2>
+      <div class="row">
+        <select id="finance-period" aria-label="Period">
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">Last 12 months</option>
+          <option value="0" selected>All time</option>
+        </select>
+        <button type="button" id="close-finance">Close</button>
+      </div>
+    </header>
+    <section id="finance-kpis" class="finance-kpis"></section>
+    <div class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-fin-tab="invoices">🧾 Invoices</button>
+      <button type="button" class="tab-btn" data-fin-tab="ledger">📊 Cash Flow Ledger</button>
+    </div>
+
+    <section id="fin-tab-invoices">
+      <div class="toolbar">
+        <button id="new-invoice" type="button" class="primary">＋ New invoice</button>
+        <a href="/api/export/invoices.csv" class="btn-export">⬇ Export Invoices CSV</a>
+      </div>
+      <div id="invoices-list" class="card-list"></div>
+      <form id="invoice-form" hidden>
+        <h3 id="invoice-form-title">New Invoice</h3>
+        <div class="deal-fields">
+          <label>Client name<input name="client" maxlength="160" required></label>
+          <label>Client email<input name="clientEmail" type="email" maxlength="200"></label>
+          <label>Status<select name="status">
+            <option value="draft">Draft</option>
+            <option value="sent">Sent</option>
+            <option value="paid">Paid</option>
+            <option value="cancelled">Cancelled</option>
+          </select></label>
+          <label>Currency<input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required></label>
+          <label>Tax (%)<input name="taxRate" type="number" min="0" max="100" step="0.1" value="0"></label>
+          <label>Due date<input name="dueDate" type="date"></label>
+        </div>
+        <input type="hidden" name="dealId">
+        <div class="line-items-wrap">
+          <div class="toolbar"><strong>Line items</strong><button id="add-invoice-item" type="button">＋ Add line</button></div>
+          <div id="invoice-items-rows"></div>
+        </div>
+        <label>Notes / payment instructions<textarea name="notes" rows="2" maxlength="2000" placeholder="Bank details, payment link, or terms…"></textarea></label>
+        <footer>
+          <button id="cancel-invoice-form" type="button">Back</button>
+          <button type="submit" class="primary">Save invoice</button>
+        </footer>
+      </form>
+    </section>
+
+    <section id="fin-tab-ledger" hidden>
+      <form id="tx-form" class="tx-inline-form">
+        <select name="type" aria-label="Type">
+          <option value="income">＋ Income</option>
+          <option value="expense">－ Expense</option>
+        </select>
+        <select name="category" id="tx-category" aria-label="Category"></select>
+        <input name="description" placeholder="Description (e.g. Monthly retainer, Hosting)" maxlength="200" required>
+        <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
+        <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required class="cur-input">
+        <input name="date" type="date">
+        <button type="submit" class="primary">Add</button>
+      </form>
+      <div class="toolbar">
+        <small>Paid invoices are automatically logged as income.</small>
+        <a href="/api/export/transactions.csv" class="btn-export">⬇ Export Ledger CSV</a>
+      </div>
+      <div id="tx-list" class="card-list"></div>
+    </section>
+    <p id="finance-status" role="status"></p>
+  </dialog>
+
+  <!-- Live Time Tracker & Billable Hours Dialog (ClickUp / Bonsai inspired) -->
+  <dialog id="time-dialog" class="modal modal-wide" aria-labelledby="time-title">
+    <header>
+      <h2 id="time-title">⏱ Time Tracker &amp; Billable Hours</h2>
+      <button type="button" id="close-time">Close</button>
+    </header>
+    <section id="time-kpis" class="finance-kpis"></section>
+    <section class="timer-control-card">
+      <div class="timer-display" id="time-modal-clock">00:00:00</div>
+      <form id="timer-start-form" class="tx-inline-form">
+        <input name="description" placeholder="What are you working on?" maxlength="200" required>
+        <input name="client" placeholder="Client (optional)" maxlength="160">
+        <input name="hourlyRate" type="number" min="0" step="1" value="75" placeholder="Rate/h" class="cur-input">
+        <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
+        <label class="check"><input type="checkbox" name="billable" checked> Billable</label>
+        <button id="timer-toggle-btn" type="submit" class="primary">▶ Start</button>
+      </form>
+    </section>
+    <details class="manual-time-box">
+      <summary>＋ Log manual time entry</summary>
+      <form id="time-manual-form" class="tx-inline-form">
+        <input name="description" placeholder="Work description" maxlength="200" required>
+        <input name="client" placeholder="Client" maxlength="160">
+        <input name="minutes" type="number" min="1" max="10080" placeholder="Minutes" required class="cur-input">
+        <input name="hourlyRate" type="number" min="0" step="1" value="75" placeholder="Rate/h" class="cur-input">
+        <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
+        <label class="check"><input type="checkbox" name="billable" checked> Billable</label>
+        <button type="submit" class="primary">Add</button>
+      </form>
+    </details>
+    <div class="toolbar">
+      <strong>Time logs</strong>
+      <button id="bill-selected-time" type="button" class="primary">🧾 Bill all unbilled to Invoice</button>
+    </div>
+    <div id="time-entries-list" class="card-list"></div>
+    <p id="time-status" role="status"></p>
+  </dialog>
+
+  <!-- Knowledge Base / SOPs & Playbooks Dialog (Notion / ClickUp Docs inspired) -->
+  <dialog id="wiki-dialog" class="modal modal-wide" aria-labelledby="wiki-title">
+    <header>
+      <h2 id="wiki-title">📚 Knowledge Base, SOPs &amp; Playbooks</h2>
+      <button type="button" id="close-wiki">Close</button>
+    </header>
+    <div class="wiki-layout">
+      <aside class="wiki-sidebar">
+        <div class="wiki-search-row">
+          <input id="wiki-search" type="search" placeholder="Search docs &amp; tags…">
+          <button id="wiki-new" type="button" class="primary">＋ New</button>
+        </div>
+        <select id="wiki-cat-filter" aria-label="Category"><option value="">All categories</option></select>
+        <div id="wiki-templates-bar" class="wiki-templates-bar"></div>
+        <ul id="wiki-list" class="wiki-list"></ul>
+      </aside>
+      <section class="wiki-main">
+        <div id="wiki-viewer" class="wiki-viewer">
+          <p class="muted">Select a document or create a new SOP / Playbook from a template.</p>
+        </div>
+        <form id="wiki-form" hidden>
+          <div class="deal-fields">
+            <label>Title<input name="title" maxlength="160" required></label>
+            <label>Category<select name="category"></select></label>
+            <label>Tags (comma separated)<input name="tags" placeholder="onboarding, sales, sop"></label>
+            <label class="check"><input type="checkbox" name="pinned"> Pin to top</label>
+          </div>
+          <label>Content (Markdown supported: # Heading, - List, - [ ] Checklist, **bold**)
+            <textarea name="content" rows="14" maxlength="50000" spellcheck="true"></textarea>
+          </label>
+          <footer>
+            <button id="wiki-cancel" type="button">Cancel</button>
+            <button id="wiki-delete" type="button" hidden>Delete</button>
+            <button type="submit" class="primary">Save document</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+    <p id="wiki-status" role="status"></p>
+  </dialog>
+
+  <!-- Client 360° Directory & White-Label Client Portal (Attio / SuiteDash / Dubsado inspired) -->
+  <dialog id="clients-dialog" class="modal modal-wide" aria-labelledby="clients-title">
+    <header>
+      <h2 id="clients-title">👥 Client 360° Directory &amp; Client Portals</h2>
+      <button type="button" id="close-clients">Close</button>
+    </header>
+    <section id="clients-list-view">
+      <div class="toolbar">
+        <input id="client-search" type="search" placeholder="Search clients, company, tags…" class="toolbar-search">
+        <div class="row">
+          <button id="sync-clients" type="button">↻ Import from Deals &amp; Invoices</button>
+          <button id="new-client" type="button" class="primary">＋ New client</button>
+        </div>
+      </div>
+      <div id="clients-list" class="card-list"></div>
+    </section>
+    <form id="client-form" hidden>
+      <h3 id="client-form-title">New Client</h3>
+      <div class="deal-fields">
+        <label>Name<input name="name" maxlength="160" required></label>
+        <label>Company<input name="company" maxlength="160"></label>
+        <label>Email<input name="email" type="email" maxlength="200"></label>
+        <label>Phone<input name="phone" type="tel" maxlength="80"></label>
+        <label>Website<input name="website" type="url" maxlength="300" placeholder="https://"></label>
+        <label>Status<select name="status"></select></label>
+        <label>Tags (comma separated)<input name="tags" placeholder="vip, retainer, saas"></label>
+      </div>
+      <label>Internal notes (never shown in Client Portal)<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+      <footer>
+        <button id="client-back" type="button">Back</button>
+        <button id="client-delete" type="button" hidden>Delete</button>
+        <button type="submit" class="primary">Save client</button>
+      </footer>
+    </form>
+    <p id="clients-status" role="status"></p>
+  </dialog>
+
+  <!-- No-Code Automation Rules Engine (Dubsado / ClickUp / Zapier inspired) -->
+  <dialog id="rules-dialog" class="modal modal-wide" aria-labelledby="rules-title">
+    <header>
+      <h2 id="rules-title">🤖 No-Code Automation Rules (If → Then)</h2>
+      <button type="button" id="close-rules">Close</button>
+    </header>
+    <div id="rules-recipes" class="wiki-templates-bar"></div>
+    <form id="rule-form" class="tx-inline-form">
+      <input name="name" placeholder="Rule name (e.g. Won Deal → Kickoff Task)" maxlength="140" required>
+      <select name="trigger" aria-label="Trigger"></select>
+      <select name="action" aria-label="Action"></select>
+      <input name="titleTemplate" placeholder="Template: Follow up {{client}} ({{title}})" maxlength="160">
+      <select name="area" aria-label="Task area" class="cur-input">
+        <option value="ops">Ops</option>
+        <option value="deals">Deals</option>
+        <option value="social">Social</option>
+        <option value="seo">SEO</option>
+        <option value="strategy">Strategy</option>
+      </select>
+      <button type="submit" class="primary">＋ Add rule</button>
+    </form>
+    <div id="rules-list" class="card-list"></div>
+    <details class="manual-time-box" style="margin-top:12px;">
+      <summary>Execution Log</summary>
+      <ul id="rules-logs" class="rules-logs"></ul>
+    </details>
+    <p id="rules-status" role="status"></p>
+  </dialog>
+
+  <!-- Executive Visual Analytics & Forecast (Baremetrics / HubSpot inspired) -->
+  <dialog id="analytics-dialog" class="modal modal-wide" aria-labelledby="analytics-title">
+    <header>
+      <h2 id="analytics-title">📈 Executive Analytics &amp; Revenue Forecast</h2>
+      <button type="button" id="close-analytics">Close</button>
+    </header>
+    <section id="analytics-kpis" class="finance-kpis"></section>
+    <div class="analytics-grid">
+      <section class="analytics-panel">
+        <h3>6-Month Cash Flow (Income vs Expenses)</h3>
+        <div id="analytics-cashflow-chart"></div>
+      </section>
+      <section class="analytics-panel">
+        <h3>Weighted Pipeline Forecast by Stage</h3>
+        <div id="analytics-pipeline-chart" class="pipe-bars"></div>
+      </section>
+    </div>
+    <section class="analytics-panel" style="margin-top:12px;">
+      <h3>Top Clients by Paid Revenue (LTV)</h3>
+      <ul id="analytics-top-clients" class="card-list" style="list-style:none;padding:0;"></ul>
+    </section>
+    <section class="analytics-panel" style="margin-top:12px;">
+      <h3>✈️ Cash Runway &amp; What-If Simulator</h3>
+      <div class="tx-inline-form" style="margin-bottom:6px;">
+        <label style="margin:0;flex:1;">Cash on hand<input id="sim-cash" type="number" min="0" step="500" value="50000"></label>
+        <label style="margin:0;flex:1;">Simulate +New MRR<input id="sim-add-mrr" type="number" step="500" value="0"></label>
+      </div>
+      <p id="sim-runway-out" class="fin-sub" style="font-size:13px;font-weight:600;"></p>
+    </section>
+    <p id="analytics-status" role="status"></p>
+  </dialog>
+
+  <!-- Product/Service Catalog & Recurring Retainers (MRR/ARR) -->
+  <dialog id="catalog-dialog" class="modal modal-wide" aria-labelledby="catalog-title">
+    <header>
+      <h2 id="catalog-title">📦 Services Catalog &amp; Recurring Retainers (MRR / ARR)</h2>
+      <button type="button" id="close-catalog">Close</button>
+    </header>
+    <section id="catalog-kpis" class="finance-kpis"></section>
+    <div class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-cat-tab="services">📦 Services &amp; Packages</button>
+      <button type="button" class="tab-btn" data-cat-tab="retainers">🔁 Recurring Retainers (MRR)</button>
+    </div>
+
+    <section id="cat-tab-services">
+      <form id="catalog-item-form" class="tx-inline-form">
+        <input name="name" placeholder="Service / package name" maxlength="160" required>
+        <input name="sku" placeholder="SKU (opt)" maxlength="40" class="cur-input">
+        <select name="billingType" aria-label="Billing type"></select>
+        <input name="price" type="number" step="0.01" min="0" placeholder="Price" required class="cur-input">
+        <input name="cost" type="number" step="0.01" min="0" placeholder="Cost" class="cur-input">
+        <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required class="cur-input">
+        <input name="description" placeholder="Short description (optional)" maxlength="1000">
+        <button type="submit" class="primary">＋ Add</button>
+      </form>
+      <div id="catalog-items-list" class="card-list"></div>
+    </section>
+
+    <section id="cat-tab-retainers" hidden>
+      <form id="retainer-form" class="tx-inline-form">
+        <input name="client" placeholder="Client name" maxlength="160" required>
+        <input name="plan" placeholder="Retainer / plan name" maxlength="160" required>
+        <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required class="cur-input">
+        <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required class="cur-input">
+        <select name="interval" aria-label="Interval">
+          <option value="monthly">Monthly</option>
+          <option value="quarterly">Quarterly</option>
+          <option value="yearly">Yearly</option>
+        </select>
+        <input name="nextBillingDate" type="date" aria-label="Next billing date">
+        <button type="submit" class="primary">＋ Add Retainer</button>
+      </form>
+      <div id="retainers-list" class="card-list"></div>
+    </section>
+    <p id="catalog-status" role="status"></p>
+  </dialog>
+
+  <!-- Public Lead Capture & Intake Forms (Typeform / Tally / Dubsado inspired) -->
+  <dialog id="forms-dialog" class="modal modal-wide" aria-labelledby="forms-title">
+    <header>
+      <h2 id="forms-title">📝 Public Lead Capture &amp; Intake Forms</h2>
+      <button type="button" id="close-forms">Close</button>
+    </header>
+    <form id="lead-form-create" class="tx-inline-form">
+      <input name="title" placeholder="Form title (e.g. Project Inquiry)" maxlength="160" required>
+      <input name="slug" placeholder="url-slug (auto)" maxlength="48" class="cur-input">
+      <input name="description" placeholder="Short intro shown to leads" maxlength="1000">
+      <select name="defaultStage" aria-label="CRM Stage">
+        <option value="lead">New lead</option>
+        <option value="qualified">Qualified</option>
+        <option value="proposal">Proposal</option>
+      </select>
+      <input name="defaultCurrency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required class="cur-input">
+      <button type="submit" class="primary">＋ Create Form</button>
+    </form>
+    <div id="forms-list" class="card-list"></div>
+    <details class="manual-time-box" style="margin-top:12px;" open>
+      <summary>Recent Lead Submissions (auto-synced to CRM)</summary>
+      <ul id="forms-submissions" class="rules-logs"></ul>
+    </details>
+    <p id="forms-status" role="status"></p>
+  </dialog>
+
+  <!-- Public Booking & Meeting Scheduler (Calendly / Cal.com inspired) -->
+  <dialog id="bookings-dialog" class="modal modal-wide" aria-labelledby="bookings-title">
+    <header>
+      <h2 id="bookings-title">📅 Meeting Booking Pages &amp; Schedule</h2>
+      <button type="button" id="close-bookings">Close</button>
+    </header>
+    <form id="booking-type-form" class="tx-inline-form">
+      <input name="title" placeholder="Meeting type (e.g. 30-min Discovery Call)" maxlength="140" required>
+      <input name="slug" placeholder="url-slug (auto)" maxlength="48" class="cur-input">
+      <input name="durationMin" type="number" min="10" max="240" value="30" placeholder="Min" class="cur-input">
+      <input name="location" placeholder="Location (Google Meet / Zoom)" maxlength="200">
+      <input name="description" placeholder="Short agenda (optional)" maxlength="800">
+      <button type="submit" class="primary">＋ Create Booking Page</button>
+    </form>
+    <div id="booking-types-list" class="card-list"></div>
+    <h3 style="margin:14px 0 6px;font-size:14px;">Upcoming Bookings (auto-added to Task Calendar)</h3>
+    <div id="bookings-list" class="card-list"></div>
+    <p id="bookings-status" role="status"></p>
+  </dialog>
+
+  <!-- Client Helpdesk & SLA Tickets (Zendesk / HelpScout / Intercom inspired) -->
+  <dialog id="tickets-dialog" class="modal modal-wide" aria-labelledby="tickets-title">
+    <header>
+      <h2 id="tickets-title">🎫 Client Support Inbox &amp; SLA Tickets</h2>
+      <button type="button" id="close-tickets">Close</button>
+    </header>
+    <section id="tickets-kpis" class="finance-kpis"></section>
+    <form id="ticket-create-form" class="tx-inline-form">
+      <input name="subject" placeholder="Issue / request subject" maxlength="160" required>
+      <input name="client" placeholder="Client name" maxlength="160" required>
+      <select name="priority" aria-label="Priority" class="cur-input">
+        <option value="low">Low (72h)</option>
+        <option value="normal" selected>Normal (24h)</option>
+        <option value="high">High (8h)</option>
+        <option value="urgent">Urgent (2h)</option>
+      </select>
+      <input name="message" placeholder="Initial request details…" maxlength="4000">
+      <button type="submit" class="primary">＋ New Ticket</button>
+    </form>
+    <div id="tickets-list" class="card-list"></div>
+    <p id="tickets-status" role="status"></p>
+  </dialog>
+
+  <!-- Interactive Proposals with 1-click E-Acceptance (PandaDoc / Proposify inspired) -->
+  <dialog id="proposals-dialog" class="modal modal-wide" aria-labelledby="proposals-title">
+    <header>
+      <h2 id="proposals-title">📄 Interactive Web Proposals &amp; E-Acceptance</h2>
+      <button type="button" id="close-proposals">Close</button>
+    </header>
+    <form id="proposal-create-form">
+      <div class="deal-fields">
+        <label>Proposal title<input name="title" placeholder="e.g. Q1 Growth & Website Redesign" maxlength="160" required></label>
+        <label>Client name<input name="client" maxlength="160" required></label>
+        <label>Total amount<input name="amount" type="number" step="0.01" min="0" required></label>
+        <label>Currency<input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required></label>
+      </div>
+      <label>Executive summary<textarea name="summary" rows="2" maxlength="4000" placeholder="Goals, expected ROI, and timeline…"></textarea></label>
+      <label>Scope &amp; deliverables<textarea name="scope" rows="3" maxlength="8000" placeholder="- Deliverable 1&#10;- Deliverable 2"></textarea></label>
+      <button type="submit" class="primary">＋ Create Shareable Proposal</button>
+    </form>
+    <div id="proposals-list" class="card-list"></div>
+    <p id="proposals-status" role="status"></p>
+  </dialog>
+
+  <!-- Team & Roles Directory (Monday / ClickUp / Bitrix24 inspired) -->
+  <dialog id="team-dialog" class="modal modal-wide" aria-labelledby="team-title">
+    <header>
+      <h2 id="team-title">🧑‍🤝‍🧑 Team, Roles &amp; Capacity</h2>
+      <button type="button" id="close-team">Close</button>
+    </header>
+    <section id="team-kpis" class="finance-kpis"></section>
+    <form id="team-create-form" class="tx-inline-form">
+      <input name="name" placeholder="Full name" maxlength="140" required>
+      <input name="role" placeholder="Role (e.g. Designer, PM)" maxlength="120">
+      <input name="department" placeholder="Dept (Sales, Ops)" maxlength="80" class="cur-input">
+      <input name="email" type="email" placeholder="Email" maxlength="200">
+      <select name="status" aria-label="Status" class="cur-input">
+        <option value="active">Full-time</option>
+        <option value="contractor">Contractor</option>
+        <option value="part_time">Part-time</option>
+        <option value="away">Away</option>
+      </select>
+      <input name="hourlyCost" type="number" min="0" step="1" placeholder="Cost/h" class="cur-input">
+      <input name="weeklyHours" type="number" min="0" max="80" value="40" placeholder="h/wk" class="cur-input">
+      <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
+      <button type="submit" class="primary">＋ Add</button>
+    </form>
+    <div id="team-list" class="card-list"></div>
+    <p id="team-status" role="status"></p>
+  </dialog>
+
+  <!-- Unified Live Notification Center -->
+  <dialog id="notifications-dialog" class="modal" aria-labelledby="notif-title">
+    <header>
+      <h2 id="notif-title">🔔 Live Notification Center</h2>
+      <button type="button" id="close-notifications">Close</button>
+    </header>
+    <div id="notifications-list" class="card-list"></div>
+  </dialog>
+
+  <!-- Projects, Milestones & Budget Burn (Asana / Linear / Harvest inspired) -->
+  <dialog id="projects-dialog" class="modal modal-wide" aria-labelledby="projects-title">
+    <header>
+      <h2 id="projects-title">🗂 Delivery Projects, Milestones &amp; Budget</h2>
+      <button type="button" id="close-projects">Close</button>
+    </header>
+    <form id="project-create-form">
+      <div class="deal-fields">
+        <label>Project name<input name="name" placeholder="e.g. E-commerce Redesign" maxlength="160" required></label>
+        <label>Client<input name="client" maxlength="160"></label>
+        <label>Budget<input name="budget" type="number" min="0" step="any" placeholder="5000"></label>
+        <label>Spent so far<input name="spent" type="number" min="0" step="any" value="0"></label>
+        <label>Currency<input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" required></label>
+        <label>Target deadline<input name="dueDate" type="date"></label>
+      </div>
+      <label>Initial milestones (one per line)<textarea name="milestones" rows="2" placeholder="Kickoff & Discovery&#10;Design Approval&#10;Launch & QA"></textarea></label>
+      <button type="submit" class="primary">＋ Create Project</button>
+    </form>
+    <div id="projects-list" style="margin-top:12px;max-height:360px;overflow-y:auto;"></div>
+    <p id="projects-status" role="status"></p>
+  </dialog>
+
+  <!-- Outbound Webhooks (Zapier / Make / n8n / Slack inspired) -->
+  <dialog id="webhooks-dialog" class="modal modal-wide" aria-labelledby="webhooks-title">
+    <header>
+      <h2 id="webhooks-title">🔌 Outbound Webhooks (Zapier / Make / n8n / Slack)</h2>
+      <button type="button" id="close-webhooks">Close</button>
+    </header>
+    <form id="webhook-create-form" class="tx-inline-form">
+      <input name="name" placeholder="Webhook name (e.g. Zapier Sales Sync)" maxlength="120" required>
+      <input name="url" type="url" placeholder="https://hooks.zapier.com/..." required>
+      <select name="event" aria-label="Event"></select>
+      <button type="submit" class="primary">＋ Add Webhook</button>
+    </form>
+    <div id="webhooks-list" class="card-list"></div>
+    <details class="manual-time-box" style="margin-top:12px;" open>
+      <summary>Delivery Log (HMAC-SHA256 signed)</summary>
+      <ul id="webhooks-deliveries" class="rules-logs"></ul>
+    </details>
+    <p id="webhooks-status" role="status"></p>
+  </dialog>
+
+  <!-- Competitor Intelligence & Sales Battlecards (Klue / Crayon inspired) -->
+  <dialog id="competitors-dialog" class="modal modal-wide" aria-labelledby="competitors-title">
+    <header>
+      <h2 id="competitors-title">⚔️ Competitor Intelligence &amp; Sales Battlecards</h2>
+      <button type="button" id="close-competitors">Close</button>
+    </header>
+    <form id="competitor-form">
+      <div class="deal-fields">
+        <label>Competitor name<input name="name" maxlength="140" required></label>
+        <label>Website<input name="website" type="url" maxlength="300" placeholder="https://"></label>
+        <label>Pricing model<input name="pricing" maxlength="200" placeholder="e.g. $49/user/mo"></label>
+        <label>Threat level<select name="threat">
+          <option value="low">Low Threat</option>
+          <option value="medium" selected>Medium Threat</option>
+          <option value="high">High Threat</option>
+        </select></label>
+      </div>
+      <div class="deal-fields">
+        <label>Their strengths<textarea name="strengths" rows="2" maxlength="2000"></textarea></label>
+        <label>Their weaknesses<textarea name="weaknesses" rows="2" maxlength="2000"></textarea></label>
+      </div>
+      <label>🏆 How We Win (Sales Battlecard talking points)<textarea name="howWeWin" rows="2" maxlength="2000"></textarea></label>
+      <button type="submit" class="primary">＋ Save Battlecard</button>
+    </form>
+    <div id="competitors-list" style="margin-top:12px;max-height:340px;overflow-y:auto;"></div>
+    <p id="competitors-status" role="status"></p>
+  </dialog>
+
+  <!-- Customer Feedback & NPS Pulse Surveys (Delighted / Hotjar inspired) -->
+  <dialog id="surveys-dialog" class="modal modal-wide" aria-labelledby="surveys-title">
+    <header>
+      <h2 id="surveys-title">⭐ Customer Feedback &amp; NPS Pulse Surveys</h2>
+      <button type="button" id="close-surveys">Close</button>
+    </header>
+    <section id="surveys-kpis" class="finance-kpis"></section>
+    <form id="survey-create-form" class="tx-inline-form">
+      <input name="title" placeholder="Survey name (e.g. Q1 Client NPS)" maxlength="140" required>
+      <input name="slug" placeholder="url-slug (auto)" maxlength="48" class="cur-input">
+      <input name="question" placeholder="NPS Question (optional)" maxlength="300">
+      <button type="submit" class="primary">＋ Create Survey</button>
+    </form>
+    <div id="surveys-list" class="card-list"></div>
+    <details class="manual-time-box" style="margin-top:12px;" open>
+      <summary>Client Feedback &amp; Testimonials</summary>
+      <ul id="surveys-responses" class="rules-logs"></ul>
+    </details>
+    <p id="surveys-status" role="status"></p>
+  </dialog>
+
+  <!-- Inventory & Stock Alerts (Odoo Inventory / Shopify inspired) -->
+  <dialog id="inventory-dialog" class="modal modal-wide" aria-labelledby="inventory-title">
+    <header>
+      <h2 id="inventory-title">🏷 Inventory, Stock &amp; Reorder Alerts</h2>
+      <button type="button" id="close-inventory">Close</button>
+    </header>
+    <section id="inventory-kpis" class="finance-kpis"></section>
+    <form id="inventory-form" class="tx-inline-form">
+      <input name="name" placeholder="Item / product name" maxlength="160" required>
+      <input name="sku" placeholder="SKU (auto)" maxlength="48" class="cur-input">
+      <input name="category" placeholder="Category" maxlength="80" class="cur-input">
+      <input name="quantity" type="number" min="0" value="10" placeholder="Qty" class="cur-input">
+      <input name="reorderPoint" type="number" min="0" value="5" placeholder="Min" class="cur-input">
+      <input name="unitCost" type="number" min="0" step="0.01" placeholder="Cost" class="cur-input">
+      <input name="unitPrice" type="number" min="0" step="0.01" placeholder="Price" class="cur-input">
+      <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
+      <button type="submit" class="primary">＋ Add Item</button>
+    </form>
+    <div id="inventory-list" class="card-list"></div>
+    <p id="inventory-status" role="status"></p>
+  </dialog>
+
+  <!-- Vendors, Suppliers & SaaS Bills (Ramp / Bill.com / Xero inspired) -->
+  <dialog id="vendors-dialog" class="modal modal-wide" aria-labelledby="vendors-title">
+    <header>
+      <h2 id="vendors-title">🧾 Vendors, Suppliers &amp; Recurring SaaS Bills</h2>
+      <button type="button" id="close-vendors">Close</button>
+    </header>
+    <section id="vendors-kpis" class="finance-kpis"></section>
+    <form id="vendor-form" class="tx-inline-form">
+      <input name="name" placeholder="Vendor / SaaS (e.g. AWS, Figma, Agency)" maxlength="160" required>
+      <input name="category" placeholder="Category (SaaS, Ads)" maxlength="80" class="cur-input">
+      <input name="monthlyCost" type="number" min="0" step="0.01" placeholder="$/mo" required class="cur-input">
+      <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
+      <input name="renewalDate" type="date" aria-label="Next renewal date">
+      <input name="email" type="email" placeholder="Billing email (opt)" maxlength="200">
+      <button type="submit" class="primary">＋ Add Vendor</button>
+    </form>
+    <div id="vendors-list" class="card-list"></div>
+    <p id="vendors-status" role="status"></p>
+  </dialog>
+
+  <!-- Marketing Campaigns, UTM Builder & Live Short Links (/go/:slug) (Dub.co / Bitly inspired) -->
+  <dialog id="campaigns-dialog" class="modal modal-wide" aria-labelledby="campaigns-title">
+    <header>
+      <h2 id="campaigns-title">📣 Marketing Campaigns, UTM Builder &amp; Short Links (/go/:slug)</h2>
+      <button type="button" id="close-campaigns">Close</button>
+    </header>
+    <form id="campaign-form" class="tx-inline-form">
+      <input name="name" placeholder="Campaign name (e.g. Black Friday LinkedIn)" maxlength="140" required>
+      <input name="slug" placeholder="short-slug (auto)" maxlength="40" class="cur-input">
+      <input name="targetUrl" type="url" placeholder="https://yoursite.com/offer" required>
+      <input name="source" placeholder="utm_source (linkedin)" maxlength="60" class="cur-input">
+      <input name="medium" placeholder="utm_medium (cpc)" maxlength="60" class="cur-input">
+      <input name="spend" type="number" min="0" step="0.01" placeholder="Spend $" class="cur-input">
+      <input name="revenue" type="number" min="0" step="0.01" placeholder="Rev $" class="cur-input">
+      <button type="submit" class="primary">＋ Create Link</button>
+    </form>
+    <div id="campaigns-list" class="card-list"></div>
+    <p id="campaigns-status" role="status"></p>
+  </dialog>
+
+  <!-- OKRs & Strategic Alignment (Lattice / Perdoo inspired) -->
+  <dialog id="okrs-dialog" class="modal modal-wide" aria-labelledby="okrs-title">
+    <header>
+      <h2 id="okrs-title">🧭 OKRs — Objectives &amp; Key Results</h2>
+      <button type="button" id="close-okrs">Close</button>
+    </header>
+    <form id="okr-form">
+      <div class="deal-fields">
+        <label>Objective<input name="title" placeholder="e.g. Scale Inbound Revenue by 2×" maxlength="160" required></label>
+        <label>Quarter<input name="quarter" value="2026-Q4" maxlength="20"></label>
+        <label>Owner<input name="owner" value="CEO" maxlength="80"></label>
+      </div>
+      <label>Key Results (one per line)<textarea name="keyResults" rows="3" placeholder="Reach $50k MRR&#10;Publish 24 SEO case studies&#10;Achieve NPS > 50"></textarea></label>
+      <button type="submit" class="primary">＋ Add Objective</button>
+    </form>
+    <div id="okrs-list" style="margin-top:12px;max-height:360px;overflow-y:auto;"></div>
+    <p id="okrs-status" role="status"></p>
+  </dialog>
+
+  <!-- Meeting Notes & 1-Click Action Items to Tasks (Fireflies / Fellow inspired) -->
+  <dialog id="meetings-dialog" class="modal modal-wide" aria-labelledby="meetings-title">
+    <header>
+      <h2 id="meetings-title">🎙 Meeting Notes &amp; Action Items → Tasks</h2>
+      <button type="button" id="close-meetings">Close</button>
+    </header>
+    <form id="meeting-form">
+      <div class="deal-fields">
+        <label>Meeting title<input name="title" placeholder="e.g. Kickoff Call — Atlas" maxlength="160" required></label>
+        <label>Date<input name="date" type="date"></label>
+        <label>Client (optional)<input name="client" maxlength="160"></label>
+        <label>Attendees<input name="attendees" placeholder="CEO, PM, Client" maxlength="300"></label>
+      </div>
+      <label>Key decisions &amp; summary<textarea name="summary" rows="2" maxlength="6000"></textarea></label>
+      <label>Action items (one per line — convertible to tasks in 1 click)<textarea name="actionItems" rows="3" placeholder="Send updated timeline&#10;Share Figma prototype&#10;Schedule billing kickoff"></textarea></label>
+      <button type="submit" class="primary">＋ Save Meeting Notes</button>
+    </form>
+    <div id="meetings-list" style="margin-top:12px;max-height:340px;overflow-y:auto;"></div>
+    <p id="meetings-status" role="status"></p>
+  </dialog>
+
+  <!-- Contracts & Legal Renewals Vault (Contractbook / Ironclad inspired) -->
+  <dialog id="contracts-dialog" class="modal modal-wide" aria-labelledby="contracts-title">
+    <header>
+      <h2 id="contracts-title">📜 Contracts &amp; Legal Renewals Vault</h2>
+      <button type="button" id="close-contracts">Close</button>
+    </header>
+    <form id="contract-form" class="tx-inline-form">
+      <input name="title" placeholder="Contract title (e.g. 2026 MSA)" maxlength="160" required>
+      <input name="counterparty" placeholder="Counterparty / Client" maxlength="160" required>
+      <select name="type" aria-label="Contract type"></select>
+      <input name="value" type="number" min="0" step="any" placeholder="Value" class="cur-input">
+      <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
+      <input name="renewalDate" type="date" aria-label="Renewal / Expiry Date">
+      <input name="fileLink" type="url" placeholder="Link to signed PDF (opt)" maxlength="500">
+      <label class="check"><input type="checkbox" name="autoRenew"> Auto-renew</label>
+      <button type="submit" class="primary">＋ Store Contract</button>
+    </form>
+    <div id="contracts-list" class="card-list"></div>
+    <p id="contracts-status" role="status"></p>
+  </dialog>
+  <!-- Promotion hub, keyword rank tracker, content plan -->
+  <dialog id="promo-dialog" class="modal modal-wide" aria-labelledby="promo-title">
+    <header><h2 id="promo-title" data-pt="promoTitle">🚀 Продвижение</h2><button type="button" id="close-promo" data-pt="close">Закрыть</button></header>
+    <div id="promo-kpis" class="pr-kpis"></div>
+    <div class="pr-two">
+      <section class="pr-panel"><h3 data-pt="attention">Требует внимания</h3><div id="promo-attention" class="pr-issues"></div></section>
+      <section class="pr-panel"><h3 data-pt="upcoming">Ближайшие публикации</h3><div id="promo-upcoming" class="pr-issues"></div></section>
+    </div>
+    <section class="pr-panel pr-opps-hub"><h3 data-pt="opps"></h3><div id="promo-opps" class="pr-issues"></div></section>
+    <details id="promo-alerts" class="pr-panel pr-alerts">
+      <summary><span data-pt="alertsTitle"></span><span id="al-summary-state" class="pr-sub"></span></summary>
+      <p id="al-bot" class="pr-notice" hidden></p>
+      <form id="al-form" class="pr-fields" onsubmit="return false">
+        <label class="check full"><input type="checkbox" name="enabled"><span data-pt="alEnabled"></span></label>
+        <label class="wide"><span data-pt="alChat"></span><input name="chatId" maxlength="40" placeholder="123456789 / -100… / @username" autocomplete="off"></label>
+        <label><span data-pt="alLang"></span><select name="lang"><option value="ru">Русский</option><option value="uk">Українська</option><option value="en">English</option><option value="de">Deutsch</option></select></label>
+        <label><span data-pt="alThreshold"></span><input name="dropThreshold" type="number" min="1" max="50"></label>
+        <label class="check wide"><input type="checkbox" name="notifyDrops"><span data-pt="alDrops"></span></label>
+        <label class="check wide"><input type="checkbox" name="notifyDecay"><span data-pt="alDecay"></span></label>
+        <label><span data-pt="alDecayThreshold"></span><input name="decayThreshold" type="number" min="10" max="90" step="5"></label>
+        <label class="check full"><input type="checkbox" name="notifyOvertake"><span data-pt="alOvertake"></span></label>
+        <label class="check"><input type="checkbox" name="weekly"><span data-pt="alWeekly"></span></label>
+        <label><span data-pt="alDay"></span><select name="weeklyDay"></select></label>
+        <label><span data-pt="alHour"></span><input name="weeklyHour" type="number" min="0" max="23"></label>
+        <small class="pr-sub full" data-pt="alChatHint"></small>
+      </form>
+      <div class="pr-form-actions">
+        <button type="button" id="al-save" class="primary" data-pt="save2"></button>
+        <button type="button" id="al-test" data-pt="alTest"></button>
+        <button type="button" id="al-digest" data-pt="alDigest"></button>
+      </div>
+      <p id="al-status" role="status"></p>
+    </details>
+    <details id="promo-report-schedule" class="pr-panel pr-alerts">
+      <summary><span data-pt="rsTitle"></span><span id="rs-summary-state" class="pr-sub"></span></summary>
+      <p id="rs-smtp" class="pr-notice" hidden></p>
+      <form id="rs-form" class="pr-fields" onsubmit="return false">
+        <label class="check full"><input type="checkbox" name="enabled"><span data-pt="rsEnabled"></span></label>
+        <label><span data-pt="rsFreq"></span><select name="frequency"></select></label>
+        <label data-rs="weekly"><span data-pt="alDay"></span><select name="weekday"></select></label>
+        <label data-rs="monthly"><span data-pt="rsMonthDay"></span><input name="monthDay" type="number" min="1" max="28"></label>
+        <label><span data-pt="alHour"></span><input name="hour" type="number" min="0" max="23"></label>
+        <label><span data-pt="alLang"></span><select name="lang"><option value="ru">Русский</option><option value="uk">Українська</option><option value="en">English</option><option value="de">Deutsch</option></select></label>
+        <fieldset class="full pr-rs-clients"><legend data-pt="rsClients"></legend><div id="rs-clients" class="pr-chips"></div></fieldset>
+        <label class="wide"><span data-pt="rsEmails"></span><textarea name="emails" rows="2" placeholder="client@company.com"></textarea></label>
+        <label class="wide"><span data-pt="rsChats"></span><textarea name="telegramChats" rows="2" placeholder="123456789 / -100… / @username"></textarea></label>
+        <label class="full"><span data-pt="rsSubject"></span><input name="subject" maxlength="200" data-pph="rsSubjectPh"></label>
+        <label class="full"><span data-pt="rsMessage"></span><textarea name="message" rows="3" maxlength="2000" data-pph="rsMessagePh"></textarea></label>
+        <small class="pr-sub full" data-pt="rsHint"></small>
+      </form>
+      <div class="pr-form-actions">
+        <button type="button" id="rs-save" class="primary" data-pt="save2"></button>
+        <button type="button" id="rs-send" data-pt="rsSendNow"></button>
+        <a id="rs-preview" class="btn-export" target="_blank" rel="noopener" data-pt="rsPreview"></a>
+      </div>
+      <p id="rs-status" role="status"></p>
+      <div id="rs-history" class="pr-issues"></div>
+    </details>
+    <section class="pr-panel"><h3 data-pt="tools">Инструменты</h3><div id="promo-tools" class="pr-tools"></div></section>
+    <p id="promo-status" role="status"></p>
+  </dialog>
+
+  <dialog id="keywords-dialog" class="modal modal-wide" aria-labelledby="keywords-title">
+    <header><h2 id="keywords-title" data-pt="kwTitle">🔑 Позиции ключевых слов</h2><button type="button" id="close-keywords" data-pt="close">Закрыть</button></header>
+    <div id="kw-kpis" class="pr-kpis"></div>
+    <form id="kw-form" class="pr-form">
+      <div class="pr-fields">
+        <label class="wide"><span data-pt="phrase"></span><input name="phrase" maxlength="200" required></label>
+        <label><span data-pt="volume"></span><input name="volume" type="number" min="0"></label>
+        <label><span data-pt="position"></span><input name="position" type="number" min="0" max="100"></label>
+        <label><span data-pt="target"></span><input name="target" type="number" min="1" max="100" value="10"></label>
+        <label class="wide"><span data-pt="url"></span><input name="url" maxlength="500" placeholder="https://"></label>
+        <label><span data-pt="group"></span><input name="group" maxlength="80" list="kw-groups"></label>
+        <label><span data-pt="engine"></span><select name="engine"><option value="google">Google</option></select></label>
+        <label><span data-pt="region"></span><input name="region" maxlength="80" placeholder="UA / Kyiv"></label>
+      </div>
+      <datalist id="kw-groups"></datalist>
+      <div class="pr-form-actions">
+        <button type="submit" class="primary" data-pt="addKw">＋</button>
+        <details class="pr-bulk"><summary data-pt="bulk"></summary>
+          <small data-pt="bulkHint"></small>
+          <textarea id="kw-bulk" rows="4" placeholder="seo продвижение; 4400; 12; https://site.ua/seo"></textarea>
+          <button type="button" id="kw-bulk-btn" data-pt="bulkBtn"></button>
+        </details>
+      </div>
+    </form>
+    <p id="kw-status" role="status"></p>
+    <div class="pr-toolbar pr-syncbar">
+      <button type="button" id="kw-sync"></button>
+      <span id="kw-sync-status" class="pr-sub"></span>
+      <span class="pr-spacer"></span>
+      <a id="kw-csv" class="btn-export" href="/api/keywords/export.csv" data-pt="csv">⬇ CSV</a>
+      <button type="button" id="kw-report" data-pt="report"></button>
+    </div>
+    <section id="kw-discovered" class="pr-panel pr-disc-box" hidden></section>
+    <details id="kw-opps" class="pr-panel pr-opps" open><summary data-pt="opps"></summary><div id="kw-opps-list" class="pr-issues"></div></details>
+    <details id="kw-cannibal" class="pr-panel pr-opps"><summary><span data-pt="cnTitle"></span><span id="kw-cannibal-count" class="pr-sub"></span></summary><div id="kw-cannibal-list" class="pr-issues"></div></details>
+    <details id="kw-decay" class="pr-panel pr-opps"><summary><span data-pt="dcTitle"></span><span id="kw-decay-count" class="pr-sub"></span></summary><div id="kw-decay-list" class="pr-issues"></div></details>
+    <details id="kw-clusters" class="pr-panel pr-opps"><summary><span data-pt="clTitle"></span><span id="kw-clusters-count" class="pr-sub"></span></summary><div id="kw-clusters-list" class="pr-issues"></div></details>
+    <div class="pr-toolbar"><input id="kw-search" type="search" data-pph="search"><select id="kw-group-filter"></select></div>
+    <div class="pr-table-wrap"><table id="kw-table" class="pr-table"></table></div>
+  </dialog>
+
+  <dialog id="kw-chart-dialog" class="modal modal-wide" aria-labelledby="ch-title">
+    <header><h2 id="ch-title"></h2><button type="button" id="ch-close" data-pt="close">Закрыть</button></header>
+    <p id="ch-sub" class="pr-sub"></p>
+    <div id="ch-chart" class="pr-panel pr-chart-box"></div>
+    <section class="pr-panel"><h3 data-pt="chEvents"></h3><div id="ch-events" class="pr-issues"></div></section>
+    <form id="ch-form" class="pr-form pr-panel">
+      <h3 data-pt="chAdd"></h3>
+      <div class="pr-fields">
+        <label><span data-pt="chDate"></span><input name="date" type="date" required></label>
+        <label><span data-pt="chKind"></span><select name="kind"></select></label>
+        <label class="wide"><span data-pt="chText"></span><input name="text" maxlength="200" required data-pph="chTextPh"></label>
+        <label><span data-pt="chScope"></span><select name="scope"></select></label>
+      </div>
+      <div class="pr-form-actions"><button type="submit" class="primary" data-pt="chAdd"></button></div>
+      <p id="ch-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog id="content-dialog" class="modal modal-wide" aria-labelledby="content-title">
+    <header><h2 id="content-title" data-pt="cpTitle">🗓 Контент-план</h2><button type="button" id="close-content" data-pt="close">Закрыть</button></header>
+    <div id="cp-kpis" class="pr-kpis"></div>
+    <form id="cp-form" class="pr-form">
+      <div class="pr-fields">
+        <label class="wide"><span data-pt="title"></span><input name="title" maxlength="200" required></label>
+        <label><span data-pt="type"></span><select name="type"></select></label>
+        <label><span data-pt="channel"></span><select name="channel"></select></label>
+        <label><span data-pt="status"></span><select name="status"></select></label>
+        <label><span data-pt="date"></span><input name="publishDate" type="date"></label>
+        <label><span data-pt="keyword"></span><input name="keyword" maxlength="200"></label>
+        <label><span data-pt="owner"></span><input name="owner" maxlength="100"></label>
+        <label class="wide"><span data-pt="url"></span><input name="url" maxlength="500" placeholder="https://"></label>
+        <label class="full"><span data-pt="notes"></span><textarea name="notes" rows="2" maxlength="4000"></textarea></label>
+        <label class="full"><span data-pt="autoPrepare"></span><input name="autoPrepare" type="checkbox"></label>
+      </div>
+      <div class="pr-form-actions"><button type="submit" id="cp-submit" class="primary">＋</button><button type="button" id="cp-cancel" hidden data-pt="cancelEdit"></button></div>
+    </form>
+    <p id="cp-status" role="status"></p>
+    <section id="cp-brief" class="pr-panel pr-brief" hidden>
+      <div class="pr-brief-head">
+        <div><h3 id="cp-brief-title"></h3><small id="cp-brief-source" class="pr-sub"></small></div>
+        <button type="button" id="cp-brief-close" aria-label="Close">×</button>
+      </div>
+      <p id="cp-brief-notice" class="pr-notice" hidden></p>
+      <textarea id="cp-brief-text" rows="18" spellcheck="true"></textarea>
+      <div class="pr-form-actions">
+        <button type="button" id="cp-brief-gen" class="primary"></button>
+        <button type="button" id="cp-brief-save" data-pt="saveBrief"></button>
+        <button type="button" id="cp-brief-copy" data-pt="copy"></button>
+      </div>
+    </section>
+    <div class="pr-toolbar pr-seg" role="group">
+      <button type="button" data-cp-view="board" data-pt="board"></button>
+      <button type="button" data-cp-view="calendar" data-pt="calendar"></button>
+      <button type="button" data-cp-view="list" data-pt="list"></button>
+    </div>
+    <div id="cp-view"></div>
+  </dialog>
+
+  <dialog id="serp-dialog" class="modal modal-wide" aria-labelledby="serp-title">
+    <header><h2 id="serp-title" data-pt="spTitle">🏁 Конкуренты в выдаче</h2><button type="button" id="close-serp" data-pt="close">Закрыть</button></header>
+    <p class="pr-notice pr-info" data-pt="spNote"></p>
+    <p id="sp-missing" class="pr-notice" hidden></p>
+    <div id="sp-kpis" class="pr-kpis"></div>
+    <div class="pr-toolbar pr-syncbar">
+      <button type="button" id="sp-run" class="primary"></button>
+      <span id="sp-progress" class="pr-sub"></span>
+      <span class="pr-spacer"></span>
+      <label class="check"><input type="checkbox" id="sp-auto"><span data-pt="spAuto"></span></label>
+    </div>
+    <p id="sp-status" role="status"></p>
+    <section class="pr-panel"><h3 data-pt="spCompare"></h3><div class="pr-table-wrap"><table id="sp-table" class="pr-table"></table></div></section>
+    <details class="pr-panel pr-opps" open><summary><span data-pt="spOutranked"></span><span id="sp-out-count" class="pr-sub"></span></summary><div id="sp-outranked" class="pr-issues"></div></details>
+    <details class="pr-panel pr-opps"><summary><span data-pt="spDiscovered"></span><span id="sp-disc-count" class="pr-sub"></span></summary><div id="sp-discovered" class="pr-issues"></div></details>
+    <section class="pr-panel"><h3 data-pt="spByKeyword"></h3><div class="pr-table-wrap"><table id="sp-kw-table" class="pr-table"></table></div></section>
+    <details class="pr-panel pr-alerts"><summary data-pt="spSettings"></summary>
+      <form id="sp-form" class="pr-fields" onsubmit="return false">
+        <label><span data-pt="spProvider"></span><select name="provider"></select></label>
+        <label><span data-pt="spCountry"></span><input name="country" maxlength="2" placeholder="ua"></label>
+        <label><span data-pt="spLanguage"></span><input name="language" maxlength="2" placeholder="uk"></label>
+        <label><span data-pt="spDepth"></span><select name="depth"><option value="10">ТОП-10</option><option value="20">ТОП-20</option><option value="30">ТОП-30</option><option value="50">ТОП-50</option><option value="100">ТОП-100</option></select></label>
+        <label class="wide"><span data-pt="spLocation"></span><input name="location" maxlength="120" data-pph="spLocationPh"></label>
+        <label><span data-pt="spDevice"></span><select name="device"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label>
+        <label class="wide"><span data-pt="spExtra"></span><input name="extraDomains" data-pph="spExtraPh"></label>
+        <small class="pr-sub full" id="sp-tracked"></small>
+        <small class="pr-sub full" data-pt="spSetupHint"></small>
+      </form>
+      <div class="pr-form-actions"><button type="button" id="sp-save" class="primary" data-pt="save2"></button></div>
+    </details>
+  </dialog>
+
+  <dialog id="ai-visibility-dialog" class="modal modal-wide" aria-labelledby="ai-visibility-title">
+    <header><h2 id="ai-visibility-title" data-pt="avTitle">🤖 Видимость в ИИ</h2><button type="button" id="close-ai-visibility" data-pt="close">Закрыть</button></header>
+    <p class="pr-notice pr-info" data-pt="avNote"></p>
+    <p id="av-ai-missing" class="pr-notice" hidden></p>
+    <div id="av-kpis" class="pr-kpis"></div>
+    <div class="pr-toolbar pr-syncbar">
+      <button type="button" id="av-run" class="primary"></button>
+      <span id="av-progress" class="pr-sub"></span>
+      <span class="pr-spacer"></span>
+      <label class="check"><input type="checkbox" id="av-auto"><span data-pt="avAuto"></span></label>
+    </div>
+    <p id="av-status" role="status"></p>
+    <section class="pr-panel"><h3 data-pt="avCompare"></h3><div class="pr-table-wrap"><table id="av-table" class="pr-table"></table></div><div id="av-trend"></div></section>
+    <section class="pr-panel"><h3 data-pt="avGaps"></h3><div id="av-gaps" class="pr-issues"></div></section>
+    <section class="pr-panel pr-av-prompts-box">
+      <h3 data-pt="avPrompts"></h3>
+      <textarea id="av-new" rows="3" data-pph="avPromptPh"></textarea>
+      <div class="pr-form-actions"><button type="button" id="av-add" class="primary" data-pt="avAdd"></button><button type="button" id="av-suggest" data-pt="avSuggest"></button></div>
+      <div id="av-prompts" class="pr-av-list"></div>
+    </section>
+    <details id="av-settings" class="pr-panel pr-alerts">
+      <summary data-pt="avSettings"></summary>
+      <form id="av-form" class="pr-fields" onsubmit="return false">
+        <label class="wide"><span data-pt="avBrand"></span><input name="brand" maxlength="120"></label>
+        <label class="wide"><span data-pt="avDomain"></span><input name="domain" maxlength="200" placeholder="site.ua"></label>
+        <label class="full"><span data-pt="avAliases"></span><input name="aliases" maxlength="400"></label>
+        <label class="full"><span data-pt="avCompetitors"></span><textarea name="competitors" rows="5" placeholder="Netpeak | Нетпик | netpeak.net"></textarea></label>
+        <small class="full pr-sub" data-pt="avCompHint"></small>
+      </form>
+      <div class="pr-form-actions"><button type="button" id="av-save" class="primary" data-pt="save2"></button></div>
+    </details>
+  </dialog>
+</body>
+</html>
