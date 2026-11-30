@@ -23,7 +23,7 @@ import { outreachChrome } from './outreach-chrome.mjs';
 import { growthAutomation } from './growth-automation.mjs';
 import { publicationUrl } from './chrome-gmail/match.mjs';
 import { webmailProviders } from './outreach-webmail.mjs';
-import { aiConfigured, aiProviders, generateDraft, generateText, listAiProviders, readAiPreferences, saveAiPreferences } from './ai-draft.mjs';
+import { aiConfigured, aiProviders, generateDraft, generateText, listAiProviders, listModelPresets, readAiPreferences, saveAiPreferences } from './ai-draft.mjs';
 import { briefContext, briefPrompt, templateBrief } from './content-brief.mjs';
 import { alertsStore, decayAlertText, decayMemory, dropAlertText, overtakeAlertText, testText, weeklyDigestText, weeklyDue } from './alerts.mjs';
 import { aiVisibilityPrompt, aiVisibilityStore, suggestPrompts } from './ai-visibility.mjs';
@@ -1244,11 +1244,11 @@ const server = createServer(async (request, response) => {
       return json(response, 200, { providers: listAiProviders(settings), preferences: readAiPreferences(settings) });
     }
     if (request.url === '/api/ai/preferences' && request.method === 'GET') {
-      return json(response, 200, { preferences: readAiPreferences(settings), providers: listAiProviders(settings) });
+      return json(response, 200, { preferences: readAiPreferences(settings), providers: listAiProviders(settings), modelPresets: await listModelPresets() });
     }
     if (request.url === '/api/ai/preferences' && request.method === 'PUT') {
       const preferences = saveAiPreferences(settings, await body(request));
-      return json(response, 200, { preferences, providers: listAiProviders(settings) });
+      return json(response, 200, { preferences, providers: listAiProviders(settings), modelPresets: await listModelPresets() });
     }
     if (request.url === '/api/telemetry' && request.method === 'GET') {
       const now = Date.now();

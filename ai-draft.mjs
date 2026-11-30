@@ -1,15 +1,68 @@
 import { measureUsage } from './ai-usage.mjs';
-import { cliProviders, detectCliProvider, runCliPrompt } from './ai-cli.mjs';
+import { cliProviders, detectCliProvider, listGeminiCliModels, runCliPrompt } from './ai-cli.mjs';
 
 export const aiProviders = {
   'claude-cli': { id: 'claude-cli', label: 'Claude (подписка CLI)', profileName: 'Claude CLI', defaultModel: 'subscription', kind: 'cli' },
   'codex-cli': { id: 'codex-cli', label: 'Codex (подписка CLI)', profileName: 'Codex CLI', defaultModel: 'subscription', kind: 'cli' },
   'gemini-cli': { id: 'gemini-cli', label: 'Gemini (подписка CLI)', profileName: 'Gemini CLI', defaultModel: 'subscription', kind: 'cli' },
-  openai: { id: 'openai', label: 'OpenAI (API)', profileName: 'OpenAI', defaultModel: 'gpt-4.1-mini', kind: 'api' },
-  gemini: { id: 'gemini', label: 'Google Gemini (API)', profileName: 'Gemini', defaultModel: 'gemini-2.5-flash', kind: 'api' },
-  anthropic: { id: 'anthropic', label: 'Anthropic Claude (API)', profileName: 'Anthropic', defaultModel: 'claude-sonnet-4-20250514', kind: 'api' },
+  openai: { id: 'openai', label: 'OpenAI (API)', profileName: 'OpenAI', defaultModel: 'gpt-6.1-sol', kind: 'api' },
+  gemini: { id: 'gemini', label: 'Google Gemini (API)', profileName: 'Gemini', defaultModel: 'gemini-3.8-flash', kind: 'api' },
+  anthropic: { id: 'anthropic', label: 'Anthropic Claude (API)', profileName: 'Anthropic', defaultModel: 'claude-sonnet-5-5', kind: 'api' },
 };
 export const aiProviderOrder = ['claude-cli', 'codex-cli', 'gemini-cli', 'openai', 'gemini', 'anthropic'];
+
+export async function listModelPresets() {
+  const liveGemini = await listGeminiCliModels();
+  return {
+    '': [['', 'По умолчанию (авто)']],
+    'gemini-cli': liveGemini || [
+      ['', 'По умолчанию (Auto — подписка Gemini)'],
+      ['gemini-3.1-pro-preview-customtools', 'gemini-3.1-pro-preview'],
+      ['gemini-3.8-flash', 'gemini-3.8-flash'],
+      ['gemini-3-flash-preview', 'gemini-3-flash-preview'],
+      ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'],
+      ['gemini-2.5-pro', 'gemini-2.5-pro'],
+    ],
+    'claude-cli': [
+      ['', 'По умолчанию (подписка Claude)'],
+      ['opus', 'opus (Claude Opus 5.5 — макс. качество)'],
+      ['sonnet', 'sonnet (Claude Sonnet 5.5 — баланс)'],
+      ['haiku', 'haiku (Claude Haiku 5.5 — быстрая)'],
+      ['claude-opus-5-5', 'claude-opus-5-5'],
+      ['claude-sonnet-5-5', 'claude-sonnet-5-5'],
+      ['claude-fable-5-2', 'claude-fable-5-2 (глубокий анализ)'],
+      ['claude-haiku-5-5', 'claude-haiku-5-5'],
+    ],
+    'codex-cli': [
+      ['', 'По умолчанию (подписка Codex)'],
+      ['gpt-6.1-sol', 'gpt-6.1-sol (флагман)'],
+      ['gpt-5.5-codex', 'gpt-5.5-codex'],
+      ['gpt-5.3-codex', 'gpt-5.3-codex'],
+      ['gpt-5.2-codex', 'gpt-5.2-codex'],
+    ],
+    gemini: [
+      ['', 'gemini-3.8-flash (по умолчанию)'],
+      ['gemini-4-carbon', 'gemini-4-carbon (флагман)'],
+      ['gemini-4-neon', 'gemini-4-neon (быстрая + код)'],
+      ['gemini-4-hydrogen', 'gemini-4-hydrogen (лёгкая)'],
+      ['gemini-3.8-flash', 'gemini-3.8-flash'],
+      ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'],
+    ],
+    openai: [
+      ['', 'gpt-6.1-sol (по умолчанию)'],
+      ['gpt-6.1-sol', 'gpt-6.1-sol'],
+      ['gpt-5.5-codex', 'gpt-5.5-codex'],
+      ['gpt-5.3-codex', 'gpt-5.3-codex'],
+    ],
+    anthropic: [
+      ['', 'claude-sonnet-5-5 (по умолчанию)'],
+      ['claude-opus-5-5', 'claude-opus-5-5'],
+      ['claude-sonnet-5-5', 'claude-sonnet-5-5'],
+      ['claude-fable-5-2', 'claude-fable-5-2'],
+      ['claude-haiku-5-5', 'claude-haiku-5-5'],
+    ],
+  };
+}
 
 const directions = {
   social: 'Write a ready-to-publish post for the specified platform. Output only the post text.',

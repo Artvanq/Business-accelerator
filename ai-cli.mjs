@@ -28,7 +28,9 @@ export const cliProviders = {
 };
 
 const CACHE_TTL_MS = 60_000;
+const MODELS_CACHE_TTL_MS = 10 * 60_000;
 const binCache = new Map();
+let geminiModelsCache = { at: 0, models: null };
 
 function resolveBinary(bin) {
   const cached = binCache.get(bin);
@@ -58,6 +60,37 @@ function resolveBinary(bin) {
 
 export function clearCliCache() {
   binCache.clear();
+  geminiModelsCache = { at: 0, models: null };
+}
+
+export async function listGeminiCliModels() {
+  if (geminiModelsCache.models && Date.now() - geminiModelsCache.at < MODELS_CACHE_TTL_MS) {
+    return geminiModelsCache.models;
+  }
+  const { installed, path } = detectCliProvider('gemini-cli');
+  if (!installed) return null;
+  try {
+    const { code, stdout } = await spawnCli(path, ['--list-models'], '', 15_000);
+    if (code !== 0 || !stdout) return null;
+    const models = [];
+    for (const line of stdout.split('\n')) {
+      const m = line.match(/^([a-zA-Z0-9_.:-]+)\s+\(([^)]+)\)\s*$/);
+      if (!m) continue;
+      const id = m[1].trim();
+      const alias = m[2].trim();
+      if (id === 'auto') {
+        models.push(['', 'По умолчанию (Auto — подписка Gemini)']);
+      } else {
+        const label = alias && alias !== id ? `${alias} (${id})` : id;
+        models.push([id, label]);
+      }
+    }
+    if (models.length) {
+      geminiModelsCache = { at: Date.now(), models };
+      return models;
+    }
+  } catch {}
+  return null;
 }
 
 export function detectCliProvider(providerId) {

@@ -16,43 +16,53 @@ let profiles = [];
 let aiPrefs = { defaultProvider: '', model: '', strict: false };
 let aiProvidersList = [];
 
-const MODEL_PRESETS = {
+let MODEL_PRESETS = {
   '': [['', 'По умолчанию (авто)']],
   'gemini-cli': [
-    ['', 'По умолчанию (подписка Gemini)'],
-    ['gemini-2.5-pro', 'gemini-2.5-pro (макс. качество)'],
-    ['gemini-2.5-flash', 'gemini-2.5-flash (быстрая)'],
-    ['gemini-2.5-flash-lite', 'gemini-2.5-flash-lite (сверхбыстрая)'],
+    ['', 'По умолчанию (Auto — подписка Gemini)'],
+    ['gemini-3.1-pro-preview-customtools', 'gemini-3.1-pro-preview'],
+    ['gemini-3.8-flash', 'gemini-3.8-flash'],
+    ['gemini-3-flash-preview', 'gemini-3-flash-preview'],
+    ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'],
+    ['gemini-2.5-pro', 'gemini-2.5-pro'],
   ],
   'claude-cli': [
     ['', 'По умолчанию (подписка Claude)'],
-    ['sonnet', 'sonnet (баланс)'],
-    ['opus', 'opus (макс. качество)'],
-    ['haiku', 'haiku (быстрая)'],
+    ['opus', 'opus (Claude Opus 5.5)'],
+    ['sonnet', 'sonnet (Claude Sonnet 5.5)'],
+    ['haiku', 'haiku (Claude Haiku 5.5)'],
+    ['claude-opus-5-5', 'claude-opus-5-5'],
+    ['claude-sonnet-5-5', 'claude-sonnet-5-5'],
+    ['claude-fable-5-2', 'claude-fable-5-2'],
+    ['claude-haiku-5-5', 'claude-haiku-5-5'],
   ],
   'codex-cli': [
     ['', 'По умолчанию (подписка Codex)'],
-    ['gpt-5', 'gpt-5'],
-    ['gpt-5-mini', 'gpt-5-mini'],
-    ['o3', 'o3'],
-    ['o4-mini', 'o4-mini'],
+    ['gpt-6.1-sol', 'gpt-6.1-sol'],
+    ['gpt-5.5-codex', 'gpt-5.5-codex'],
+    ['gpt-5.3-codex', 'gpt-5.3-codex'],
+    ['gpt-5.2-codex', 'gpt-5.2-codex'],
   ],
   gemini: [
-    ['', 'gemini-2.5-flash (по умолчанию)'],
-    ['gemini-2.5-pro', 'gemini-2.5-pro'],
-    ['gemini-2.5-flash', 'gemini-2.5-flash'],
+    ['', 'gemini-3.8-flash (по умолчанию)'],
+    ['gemini-4-carbon', 'gemini-4-carbon'],
+    ['gemini-4-neon', 'gemini-4-neon'],
+    ['gemini-4-hydrogen', 'gemini-4-hydrogen'],
+    ['gemini-3.8-flash', 'gemini-3.8-flash'],
+    ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'],
   ],
   openai: [
-    ['', 'gpt-4.1-mini (по умолчанию)'],
-    ['gpt-4.1', 'gpt-4.1'],
-    ['gpt-5', 'gpt-5'],
-    ['o4-mini', 'o4-mini'],
+    ['', 'gpt-6.1-sol (по умолчанию)'],
+    ['gpt-6.1-sol', 'gpt-6.1-sol'],
+    ['gpt-5.5-codex', 'gpt-5.5-codex'],
+    ['gpt-5.3-codex', 'gpt-5.3-codex'],
   ],
   anthropic: [
-    ['', 'claude-sonnet-4-20250514 (по умолчанию)'],
-    ['claude-sonnet-4-20250514', 'claude-sonnet-4-20250514'],
-    ['claude-3-7-sonnet-latest', 'claude-3-7-sonnet-latest'],
-    ['claude-3-5-haiku-latest', 'claude-3-5-haiku-latest'],
+    ['', 'claude-sonnet-5-5 (по умолчанию)'],
+    ['claude-opus-5-5', 'claude-opus-5-5'],
+    ['claude-sonnet-5-5', 'claude-sonnet-5-5'],
+    ['claude-fable-5-2', 'claude-fable-5-2'],
+    ['claude-haiku-5-5', 'claude-haiku-5-5'],
   ],
 };
 
@@ -96,6 +106,9 @@ function renderAiChips() {
 async function renderAiOverview() {
   try {
     const data = await request('GET', undefined, '/api/ai/preferences');
+    if (data?.modelPresets && typeof data.modelPresets === 'object') {
+      MODEL_PRESETS = data.modelPresets;
+    }
     aiProvidersList = Array.isArray(data?.providers) ? data.providers : [];
     aiPrefs = data?.preferences || { defaultProvider: '', model: '', strict: false };
     if (aiDefaultSelect) aiDefaultSelect.value = aiPrefs.defaultProvider || '';
