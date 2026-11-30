@@ -1668,8 +1668,15 @@ dialog.as-page [style*="max-height"] { max-height: none !important; overflow: vi
 .ai-routing-head small { color: var(--muted); font-size: 11.5px; }
 .ai-routing-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 10px;
+}
+.ai-routing-grid label,
+.ai-routing-grid select,
+.ai-routing-grid input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 .ai-routing-strict { margin: 0; font-size: 12.5px; }
 .ai-routing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

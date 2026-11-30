@@ -176,10 +176,12 @@ async function request(method, data, path = '/api/settings') {
 }
 
 function showProfile(name = '') {
+  const visibleProfiles = profiles.filter(p => p.name !== 'AI Routing');
   fields.profile.replaceChildren(new Option('New profile', ''));
-  for (const profile of profiles) fields.profile.add(new Option(profile.name, profile.name));
-  fields.profile.value = name;
-  const profile = profiles.find(item => item.name === name);
+  for (const profile of visibleProfiles) fields.profile.add(new Option(profile.name, profile.name));
+  const selectedName = visibleProfiles.some(p => p.name === name) ? name : '';
+  fields.profile.value = selectedName;
+  const profile = visibleProfiles.find(item => item.name === selectedName);
   fields.integration.value = profile?.name ?? '';
   fields.integration.readOnly = Boolean(profile);
   fields.parameters.value = JSON.stringify(profile?.parameters ?? {}, null, 2);

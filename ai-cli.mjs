@@ -130,6 +130,10 @@ function spawnCli(binPath, args, stdinText, timeoutMs) {
       settled = true;
       try { child.kill('SIGTERM'); } catch {}
       setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 1500).unref();
+      if (stderr.includes('status: 503') || stderr.includes('503') || stderr.includes('UNAVAILABLE')) {
+        reject(new Error('Сервер модели временно перегружен (HTTP 503). Выберите другую модель или провайдера.'));
+        return;
+      }
       reject(new Error('CLI agent timed out after ' + Math.round(timeoutMs / 1000) + 's'));
     }, timeoutMs);
 
@@ -138,6 +142,15 @@ function spawnCli(binPath, args, stdinText, timeoutMs) {
     });
     child.stderr.on('data', chunk => {
       if (stderr.length < maxBytes) stderr += chunk.toString('utf8');
+      if (!settled && /Attempt [2-9] failed with status 503/i.test(stderr)) {
+        settled = true;
+        clearTimeout(timer);
+        try { child.kill('SIGTERM'); } catch {}
+        setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 1000).unref();
+        const err = new Error('Сервер модели Google временно перегружен (HTTP 503).');
+        err.code = 'OVERLOADED_503';
+        reject(err);
+      }
     });
     child.on('error', err => {
       if (settled) return;
@@ -226,11 +239,22 @@ export async function runCliPrompt(providerId, { systemPrompt = '', prompt = '',
   }
 
   // gemini-cli
-  const args = ['--skip-trust', '-o', 'text', '-p', 'Answer'];
-  if (safeModel) args.push('-m', safeModel);
-  const { code, stdout, stderr } = await spawnCli(path, args, fullPrompt, timeoutMs);
-  if (code !== 0 || !stdout) {
-    throw new Error(summarizeCliError(meta.label, code, stderr, stdout));
+  const geminiModelsToTry = safeModel ? [safeModel] : ['', 'gemini-3.5-flash-lite'];
+  let lastGeminiErr;
+  for (const candidateModel of geminiModelsToTry) {
+    const args = ['--skip-trust', '-o', 'text', '-p', 'Answer'];
+    if (candidateModel) args.push('-m', candidateModel);
+    try {
+      const { code, stdout, stderr } = await spawnCli(path, args, fullPrompt, timeoutMs);
+      if (code === 0 && stdout) {
+        return { text: stdout, provider: providerId, model: candidateModel || 'subscription' };
+      }
+      lastGeminiErr = new Error(summarizeCliError(meta.label, code, stderr, stdout));
+      if (!stderr.includes('503') && !stderr.includes('UNAVAILABLE')) break;
+    } catch (err) {
+      lastGeminiErr = err;
+      if (err?.code !== 'OVERLOADED_503' && !String(err?.message || '').includes('503')) break;
+    }
   }
-  return { text: stdout, provider: providerId, model: safeModel || 'subscription' };
+  throw lastGeminiErr;
 }
