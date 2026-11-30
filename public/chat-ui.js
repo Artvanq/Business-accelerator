@@ -18,6 +18,7 @@ const STORAGE_PERSONA = 'biz_chat_persona';
 
 let personas = [];
 let providers = [];
+let aiPrefs = { defaultProvider: '', model: '', strict: false };
 let currentPersona = localStorage.getItem(STORAGE_PERSONA) || 'advisor';
 let currentProvider = localStorage.getItem(STORAGE_PROVIDER) || '';
 let histories = loadHistories();
@@ -243,7 +244,8 @@ function getPersonaMeta(id) {
 
 function updateStatusIndicators() {
   const readyProviders = providers.filter(p => p.configured);
-  const selected = providers.find(p => p.id === currentProvider);
+  const effectiveId = currentProvider || aiPrefs.defaultProvider || '';
+  const selected = providers.find(p => p.id === effectiveId);
   if (fabDot) {
     fabDot.hidden = readyProviders.length === 0;
   }
@@ -255,7 +257,9 @@ function updateStatusIndicators() {
   }
   if (selected) {
     if (selected.configured) {
-      statusPill.textContent = selected.kind === 'cli' ? ct('statusCli') : ct('statusApi');
+      const modelTag = !currentProvider && aiPrefs.model ? ` · ${aiPrefs.model}` : '';
+      const lock = !currentProvider && aiPrefs.strict ? '🔒 ' : '';
+      statusPill.textContent = `${lock}${selected.kind === 'cli' ? ct('statusCli') : ct('statusApi')}${modelTag}`;
       statusPill.className = 'chat-status-pill ready';
     } else {
       statusPill.textContent = ct('notReady');
@@ -276,7 +280,11 @@ function updateStatusIndicators() {
 function renderProviders() {
   if (!providerSelect) return;
   providerSelect.replaceChildren();
-  providerSelect.add(new Option(ct('autoProvider'), ''));
+  const defProv = aiPrefs.defaultProvider ? providers.find(p => p.id === aiPrefs.defaultProvider) : null;
+  const autoLabel = defProv
+    ? `★ ${defProv.label}${aiPrefs.model ? ' · ' + aiPrefs.model : ''}${aiPrefs.strict ? ' (🔒)' : ''}`
+    : ct('autoProvider');
+  providerSelect.add(new Option(autoLabel, ''));
   for (const p of providers) {
     const badge = p.configured ? '● ' : '○ ';
     const suffix = p.configured ? '' : ` (${ct('notReady')})`;
@@ -572,6 +580,7 @@ async function initPersonas() {
     const data = await res.json();
     personas = Array.isArray(data.personas) ? data.personas : [];
     providers = Array.isArray(data.providers) ? data.providers : [];
+    if (data.preferences) aiPrefs = data.preferences;
     renderPersonas();
     renderProviders();
     renderHistoryForPersona();
@@ -637,6 +646,14 @@ window.addEventListener('biz:lang', () => {
   renderPersonas();
   renderProviders();
   if (!getPersonaHistory(currentPersona).length) renderWelcome();
+});
+
+window.addEventListener('biz:ai-prefs-changed', e => {
+  if (e?.detail?.preferences) aiPrefs = e.detail.preferences;
+  if (Array.isArray(e?.detail?.providers)) providers = e.detail.providers;
+  currentProvider = '';
+  localStorage.setItem(STORAGE_PROVIDER, '');
+  renderProviders();
 });
 
 void initPersonas();

@@ -5,25 +5,152 @@ const status = document.querySelector('#settings-status');
 const stored = document.querySelector('#stored-keys');
 const keyFields = document.querySelector('#key-fields');
 const aiOverview = document.querySelector('#ai-providers-overview');
+const aiDefaultSelect = document.querySelector('#ai-default-provider');
+const aiModelPreset = document.querySelector('#ai-model-preset');
+const aiModelCustom = document.querySelector('#ai-model-custom');
+const aiStrictCheck = document.querySelector('#ai-strict-mode');
+const aiSavePrefsBtn = document.querySelector('#ai-save-prefs');
+const aiPrefsStatus = document.querySelector('#ai-prefs-status');
 const submit = form.querySelector('[type="submit"]');
 let profiles = [];
+let aiPrefs = { defaultProvider: '', model: '', strict: false };
+let aiProvidersList = [];
 
-async function renderAiOverview() {
-  if (!aiOverview) return;
-  try {
-    const data = await request('GET', undefined, '/api/ai/providers');
-    const list = Array.isArray(data?.providers) ? data.providers : [];
-    aiOverview.replaceChildren();
-    for (const p of list) {
-      const chip = document.createElement('span');
-      chip.className = 'ai-prov-chip ' + (p.configured ? 'ready' : 'idle');
-      chip.textContent = (p.configured ? '● ' : '○ ') + p.label;
-      aiOverview.append(chip);
-    }
-  } catch {
-    aiOverview.replaceChildren();
+const MODEL_PRESETS = {
+  '': [['', 'По умолчанию (авто)']],
+  'gemini-cli': [
+    ['', 'По умолчанию (подписка Gemini)'],
+    ['gemini-2.5-pro', 'gemini-2.5-pro (макс. качество)'],
+    ['gemini-2.5-flash', 'gemini-2.5-flash (быстрая)'],
+    ['gemini-2.5-flash-lite', 'gemini-2.5-flash-lite (сверхбыстрая)'],
+  ],
+  'claude-cli': [
+    ['', 'По умолчанию (подписка Claude)'],
+    ['sonnet', 'sonnet (баланс)'],
+    ['opus', 'opus (макс. качество)'],
+    ['haiku', 'haiku (быстрая)'],
+  ],
+  'codex-cli': [
+    ['', 'По умолчанию (подписка Codex)'],
+    ['gpt-5', 'gpt-5'],
+    ['gpt-5-mini', 'gpt-5-mini'],
+    ['o3', 'o3'],
+    ['o4-mini', 'o4-mini'],
+  ],
+  gemini: [
+    ['', 'gemini-2.5-flash (по умолчанию)'],
+    ['gemini-2.5-pro', 'gemini-2.5-pro'],
+    ['gemini-2.5-flash', 'gemini-2.5-flash'],
+  ],
+  openai: [
+    ['', 'gpt-4.1-mini (по умолчанию)'],
+    ['gpt-4.1', 'gpt-4.1'],
+    ['gpt-5', 'gpt-5'],
+    ['o4-mini', 'o4-mini'],
+  ],
+  anthropic: [
+    ['', 'claude-sonnet-4-20250514 (по умолчанию)'],
+    ['claude-sonnet-4-20250514', 'claude-sonnet-4-20250514'],
+    ['claude-3-7-sonnet-latest', 'claude-3-7-sonnet-latest'],
+    ['claude-3-5-haiku-latest', 'claude-3-5-haiku-latest'],
+  ],
+};
+
+function populateModelPresets(providerId, selectedModel = '') {
+  if (!aiModelPreset) return;
+  const presets = MODEL_PRESETS[providerId] || MODEL_PRESETS[''];
+  aiModelPreset.replaceChildren();
+  for (const [val, label] of presets) {
+    aiModelPreset.add(new Option(label, val));
+  }
+  const hasPreset = presets.some(([val]) => val === selectedModel);
+  if (hasPreset) {
+    aiModelPreset.value = selectedModel;
+    if (aiModelCustom) aiModelCustom.value = '';
+  } else {
+    aiModelPreset.value = '';
+    if (aiModelCustom) aiModelCustom.value = selectedModel || '';
   }
 }
+
+function renderAiChips() {
+  if (!aiOverview) return;
+  aiOverview.replaceChildren();
+  for (const p of aiProvidersList) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    const isActive = aiPrefs.defaultProvider === p.id;
+    chip.className = 'ai-prov-chip ' + (p.configured ? 'ready' : 'idle') + (isActive ? ' selected' : '');
+    chip.textContent = (isActive ? '★ ' : p.configured ? '● ' : '○ ') + p.label;
+    chip.title = 'Нажмите, чтобы выбрать как основной ИИ-провайдер';
+    chip.onclick = () => {
+      if (aiDefaultSelect) aiDefaultSelect.value = p.id;
+      if (aiStrictCheck) aiStrictCheck.checked = true;
+      populateModelPresets(p.id, '');
+      if (aiPrefsStatus) aiPrefsStatus.textContent = 'Нажмите «Сохранить выбор ИИ», чтобы применить.';
+    };
+    aiOverview.append(chip);
+  }
+}
+
+async function renderAiOverview() {
+  try {
+    const data = await request('GET', undefined, '/api/ai/preferences');
+    aiProvidersList = Array.isArray(data?.providers) ? data.providers : [];
+    aiPrefs = data?.preferences || { defaultProvider: '', model: '', strict: false };
+    if (aiDefaultSelect) aiDefaultSelect.value = aiPrefs.defaultProvider || '';
+    if (aiStrictCheck) {
+      aiStrictCheck.checked = Boolean(aiPrefs.strict);
+      aiStrictCheck.disabled = !aiPrefs.defaultProvider;
+    }
+    populateModelPresets(aiPrefs.defaultProvider || '', aiPrefs.model || '');
+    renderAiChips();
+  } catch {
+    if (aiOverview) aiOverview.replaceChildren();
+  }
+}
+
+aiDefaultSelect?.addEventListener('change', () => {
+  const val = aiDefaultSelect.value;
+  if (aiStrictCheck) {
+    aiStrictCheck.disabled = !val;
+    aiStrictCheck.checked = Boolean(val);
+  }
+  populateModelPresets(val, '');
+  if (aiPrefsStatus) aiPrefsStatus.textContent = '';
+});
+
+aiModelPreset?.addEventListener('change', () => {
+  if (aiModelPreset.value && aiModelCustom) aiModelCustom.value = '';
+});
+
+aiModelCustom?.addEventListener('input', () => {
+  if (aiModelCustom.value.trim() && aiModelPreset) aiModelPreset.value = '';
+});
+
+aiSavePrefsBtn?.addEventListener('click', async () => {
+  if (!aiSavePrefsBtn) return;
+  aiSavePrefsBtn.disabled = true;
+  if (aiPrefsStatus) aiPrefsStatus.textContent = 'Сохраняю…';
+  try {
+    const defaultProvider = aiDefaultSelect?.value || '';
+    const model = (aiModelCustom?.value.trim() || aiModelPreset?.value || '');
+    const strict = Boolean(defaultProvider && aiStrictCheck?.checked);
+    const data = await request('PUT', { defaultProvider, model, strict }, '/api/ai/preferences');
+    aiPrefs = data.preferences;
+    aiProvidersList = Array.isArray(data.providers) ? data.providers : aiProvidersList;
+    renderAiChips();
+    const chosen = aiProvidersList.find(p => p.id === aiPrefs.defaultProvider);
+    const label = chosen ? `${chosen.label}${aiPrefs.model ? ' · ' + aiPrefs.model : ''}${aiPrefs.strict ? ' (только он)' : ''}` : 'Авто (все доступные)';
+    if (aiPrefsStatus) aiPrefsStatus.textContent = 'Сохранено: ' + label;
+    window.dispatchEvent(new CustomEvent('biz:ai-prefs-changed', { detail: { preferences: aiPrefs, providers: aiProvidersList } }));
+    document.querySelector('#btn-refresh-telemetry')?.click();
+  } catch (err) {
+    if (aiPrefsStatus) aiPrefsStatus.textContent = err.message || 'Ошибка сохранения';
+  } finally {
+    aiSavePrefsBtn.disabled = false;
+  }
+});
 
 async function request(method, data, path = '/api/settings') {
   const response = await fetch(path, {

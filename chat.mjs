@@ -1,4 +1,4 @@
-import { aiProviders, aiProviderOrder, listAiProviders, readProviderConfig } from './ai-draft.mjs';
+import { aiProviders, listAiProviders, readAiPreferences, readProviderConfig, resolveProviderOrder } from './ai-draft.mjs';
 import { runCliPrompt } from './ai-cli.mjs';
 
 export const chatPersonas = {
@@ -61,7 +61,7 @@ export const chatPersonas = {
 
 function pickProviders(settings, preferredId) {
   if (preferredId === 'local') return [];
-  const order = preferredId && aiProviders[preferredId] ? [preferredId] : aiProviderOrder;
+  const order = resolveProviderOrder(settings, preferredId);
   const list = [];
   for (const id of order) {
     const cfg = readProviderConfig(settings, id, true);

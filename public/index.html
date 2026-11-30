@@ -436,6 +436,39 @@
     <form id="settings-form">
       <h2 id="settings-title">Integration settings</h2>
       <div id="ai-providers-overview" class="ai-providers-overview"></div>
+      <div id="ai-routing-box" class="ai-routing-box">
+        <div class="ai-routing-head">
+          <strong>Активный ИИ-провайдер и модель</strong>
+          <small>Применяется ко всему проекту: чат агентов, черновики задач, брифы и AI-видимость</small>
+        </div>
+        <div class="ai-routing-grid">
+          <label>Провайдер по умолчанию
+            <select id="ai-default-provider">
+              <option value="">Авто (все доступные)</option>
+              <option value="gemini-cli">Gemini (подписка CLI)</option>
+              <option value="claude-cli">Claude (подписка CLI)</option>
+              <option value="codex-cli">Codex (подписка CLI)</option>
+              <option value="gemini">Google Gemini (API)</option>
+              <option value="openai">OpenAI (API)</option>
+              <option value="anthropic">Anthropic Claude (API)</option>
+            </select>
+          </label>
+          <label>Модель (пресет)
+            <select id="ai-model-preset"></select>
+          </label>
+          <label>Своя модель (необязательно)
+            <input id="ai-model-custom" type="text" maxlength="120" placeholder="Оставьте пустым для модели по умолчанию">
+          </label>
+        </div>
+        <label class="check ai-routing-strict">
+          <input id="ai-strict-mode" type="checkbox">
+          <span>Работать ТОЛЬКО с выбранным провайдером (без автопереключения на другие)</span>
+        </label>
+        <div class="ai-routing-actions">
+          <button id="ai-save-prefs" type="button" class="primary">Сохранить выбор ИИ</button>
+          <span id="ai-prefs-status" role="status"></span>
+        </div>
+      </div>
       <label>Profile<select name="profile"><option value="">New profile</option></select></label>
       <label>Service name<input name="integration" maxlength="80" required placeholder="e.g. OpenAI or Google Search Console"></label>
       <label>Parameters (JSON)<textarea name="parameters" rows="4" spellcheck="false" aria-describedby="parameters-help">{}</textarea></label>

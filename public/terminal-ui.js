@@ -454,13 +454,23 @@ export async function refreshTelemetry(notify = false) {
       profitEl.className = firstNet > 0 ? 'up' : (firstNet < 0 ? 'down' : '');
     }
 
-    const readyAi = (data.aiProviders || []).filter(p => p.configured);
-    const cliNames = readyAi.filter(p => p.kind === 'cli').map(p => p.id.replace('-cli', '')).map(s => s[0].toUpperCase() + s.slice(1));
-    const apiNames = readyAi.filter(p => p.kind !== 'cli').map(p => p.label.replace(/\s*\(API\)$/, ''));
-    const aiParts = [];
-    if (cliNames.length) aiParts.push(`${cliNames.join(' · ')} (CLI)`);
-    if (apiNames.length) aiParts.push(apiNames.join(', '));
-    $('#ls-ai').textContent = aiParts.length ? aiParts.join(' + ') : t('noAiKey');
+    const allAi = data.aiProviders || [];
+    const prefs = data.aiPreferences || {};
+    if (prefs.defaultProvider) {
+      const chosen = allAi.find(p => p.id === prefs.defaultProvider);
+      const shortName = chosen ? chosen.label.replace(' (подписка CLI)', ' (CLI)') : prefs.defaultProvider;
+      const modelSuffix = prefs.model ? ` · ${prefs.model}` : '';
+      const lock = prefs.strict ? '🔒 ' : '';
+      $('#ls-ai').textContent = chosen?.configured ? `${lock}${shortName}${modelSuffix}` : `${shortName} (${t('noAiKey')})`;
+    } else {
+      const readyAi = allAi.filter(p => p.configured);
+      const cliNames = readyAi.filter(p => p.kind === 'cli').map(p => p.id.replace('-cli', '')).map(s => s[0].toUpperCase() + s.slice(1));
+      const apiNames = readyAi.filter(p => p.kind !== 'cli').map(p => p.label.replace(/\s*\(API\)$/, ''));
+      const aiParts = [];
+      if (cliNames.length) aiParts.push(`${cliNames.join(' · ')} (CLI)`);
+      if (apiNames.length) aiParts.push(apiNames.join(', '));
+      $('#ls-ai').textContent = aiParts.length ? aiParts.join(' + ') : t('noAiKey');
+    }
 
     if (notify) showToast(t('refreshed'));
   } catch {

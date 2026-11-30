@@ -1626,7 +1626,7 @@ dialog.as-page [style*="max-height"] { max-height: none !important; overflow: vi
 .pr-cluster.gap { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
 .pr-cluster.warn { border-color: color-mix(in srgb, var(--warn) 50%, var(--border)); }
 
-/* ===== AI Providers Overview (Settings) ===== */
+/* ===== AI Providers Overview & Routing (Settings) ===== */
 .ai-providers-overview {
   display: flex;
   flex-wrap: wrap;
@@ -1635,14 +1635,42 @@ dialog.as-page [style*="max-height"] { max-height: none !important; overflow: vi
 }
 .ai-prov-chip {
   font-size: 11.5px;
-  padding: 3px 9px;
+  padding: 4px 10px;
+  min-height: 28px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--panel-2);
   color: var(--muted);
+  cursor: pointer;
 }
+.ai-prov-chip:hover { border-color: var(--accent); color: var(--text); }
 .ai-prov-chip.ready {
   color: var(--up, #34d399);
   border-color: color-mix(in srgb, var(--up, #34d399) 45%, var(--border));
   background: color-mix(in srgb, var(--up, #34d399) 12%, var(--panel-2));
 }
+.ai-prov-chip.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+  font-weight: 600;
+}
+.ai-routing-box {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--panel-2) 80%, var(--panel));
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 10px;
+}
+.ai-routing-head { display: grid; gap: 2px; }
+.ai-routing-head strong { font-size: 13.5px; }
+.ai-routing-head small { color: var(--muted); font-size: 11.5px; }
+.ai-routing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.ai-routing-strict { margin: 0; font-size: 12.5px; }
+.ai-routing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ai-routing-actions span { font-size: 12px; color: var(--up, #34d399); }

@@ -20,17 +20,63 @@ const directions = {
   ops: 'Write a concrete plan for the work, result checks and actions if things go off track.',
 };
 
+export const AI_ROUTING_PROFILE = 'AI Routing';
+
+export function readAiPreferences(settings) {
+  const profile = settings.list().find(item => item.name === AI_ROUTING_PROFILE);
+  const params = profile?.parameters ?? {};
+  const defaultProvider = typeof params.defaultProvider === 'string' && Object.hasOwn(aiProviders, params.defaultProvider)
+    ? params.defaultProvider
+    : '';
+  const rawModel = typeof params.model === 'string' ? params.model.trim() : '';
+  const model = /^[a-zA-Z0-9_.:-]{1,120}$/.test(rawModel) ? rawModel : '';
+  const strict = Boolean(params.strict && defaultProvider);
+  return { defaultProvider, model, strict };
+}
+
+export function saveAiPreferences(settings, input) {
+  const defaultProvider = typeof input?.defaultProvider === 'string' && input.defaultProvider.trim()
+    ? input.defaultProvider.trim()
+    : '';
+  if (defaultProvider && !Object.hasOwn(aiProviders, defaultProvider)) {
+    throw new Error('Unknown AI provider: ' + defaultProvider);
+  }
+  const rawModel = typeof input?.model === 'string' ? input.model.trim() : '';
+  if (rawModel && !/^[a-zA-Z0-9_.:-]{1,120}$/.test(rawModel)) {
+    throw new Error('Invalid model name. Use letters, digits, dots, colons, underscores, or hyphens.');
+  }
+  const strict = Boolean(input?.strict && defaultProvider);
+  settings.update({
+    name: AI_ROUTING_PROFILE,
+    parameters: { defaultProvider, model: rawModel, strict },
+    updates: {},
+    remove: [],
+  });
+  return { defaultProvider, model: rawModel, strict };
+}
+
+export function resolveProviderOrder(settings, explicitProvider = '') {
+  if (explicitProvider && Object.hasOwn(aiProviders, explicitProvider)) {
+    return [explicitProvider];
+  }
+  const prefs = readAiPreferences(settings);
+  if (!prefs.defaultProvider) return [...aiProviderOrder];
+  if (prefs.strict) return [prefs.defaultProvider];
+  return [prefs.defaultProvider, ...aiProviderOrder.filter(id => id !== prefs.defaultProvider)];
+}
+
 export function readProviderConfig(settings, providerId, includeSecret = false) {
   const meta = aiProviders[providerId];
   if (!meta) return null;
   const profile = settings.list().find(item => item.name === meta.profileName);
+  const prefs = readAiPreferences(settings);
+  const prefModel = prefs.defaultProvider === providerId && prefs.model ? prefs.model : '';
 
   if (meta.kind === 'cli') {
     const { installed, path } = detectCliProvider(providerId);
     const enabled = profile?.parameters?.enabled !== false;
-    const rawModel = typeof profile?.parameters?.model === 'string' && profile.parameters.model.trim()
-      ? profile.parameters.model.trim()
-      : meta.defaultModel;
+    const rawModel = prefModel
+      || (typeof profile?.parameters?.model === 'string' && profile.parameters.model.trim() ? profile.parameters.model.trim() : meta.defaultModel);
     const model = /^[a-zA-Z0-9_.:-]{1,120}$/.test(rawModel) ? rawModel : meta.defaultModel;
     return {
       configured: Boolean(installed && enabled),
@@ -44,9 +90,8 @@ export function readProviderConfig(settings, providerId, includeSecret = false) 
     };
   }
 
-  const model = typeof profile?.parameters?.model === 'string' && profile.parameters.model.trim()
-    ? profile.parameters.model.trim()
-    : meta.defaultModel;
+  const model = prefModel
+    || (typeof profile?.parameters?.model === 'string' && profile.parameters.model.trim() ? profile.parameters.model.trim() : meta.defaultModel);
   if (!profile || !/^[a-zA-Z0-9_.:-]{1,120}$/.test(model) || !profile.keys.includes('API_KEY')) {
     return { configured: false, kind: 'api', provider: providerId, model: '' };
   }
@@ -260,15 +305,16 @@ async function generateCli(config, instructions, payload) {
 }
 
 export async function generateDraft(settings, task, business, trackUsage = () => {}) {
-  const preferred = task.aiProvider && aiProviders[task.aiProvider] ? [task.aiProvider] : aiProviderOrder;
+  const preferred = resolveProviderOrder(settings, task.aiProvider);
   const candidates = [];
   for (const id of preferred) {
     const candidate = readProviderConfig(settings, id, true);
     if (candidate?.configured) candidates.push(candidate);
   }
   if (!candidates.length) {
-    if (task.aiProvider && aiProviders[task.aiProvider]) {
-      const meta = aiProviders[task.aiProvider];
+    const targetId = task.aiProvider || readAiPreferences(settings).defaultProvider;
+    if (targetId && aiProviders[targetId]) {
+      const meta = aiProviders[targetId];
       if (meta.kind === 'cli') {
         throw new Error(meta.label + ' CLI is not installed or disabled. Install it or choose another AI provider.');
       }
@@ -292,14 +338,14 @@ export async function generateDraft(settings, task, business, trackUsage = () =>
   throw lastError;
 }
 
-/** True when at least one AI provider (CLI subscription or API key) is ready. */
+/** True when at least one allowed AI provider (CLI subscription or API key) is ready. */
 export function aiConfigured(settings) {
-  return aiProviderOrder.some(id => readProviderConfig(settings, id, false)?.configured);
+  return resolveProviderOrder(settings).some(id => readProviderConfig(settings, id, false)?.configured);
 }
 
 /** Free-form generation (briefs, summaries) with the first working configured provider. */
 export async function generateText(settings, { instructions, payload, provider }, trackUsage = () => {}) {
-  const order = provider && aiProviders[provider] ? [provider] : aiProviderOrder;
+  const order = resolveProviderOrder(settings, provider);
   const candidates = [];
   for (const id of order) {
     const candidate = readProviderConfig(settings, id, true);
