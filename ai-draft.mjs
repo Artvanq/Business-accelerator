@@ -1,7 +1,8 @@
 import { measureUsage } from './ai-usage.mjs';
-import { cliProviders, detectCliProvider, listGeminiCliModels, runCliPrompt } from './ai-cli.mjs';
+import { cliProviders, detectCliProvider, listAgyCliModels, listGeminiCliModels, runCliPrompt } from './ai-cli.mjs';
 
 export const aiProviders = {
+  'agy-cli': { id: 'agy-cli', label: 'Antigravity (подписка CLI)', profileName: 'Antigravity CLI', defaultModel: 'gemini-4-neon-medium', kind: 'cli' },
   'claude-cli': { id: 'claude-cli', label: 'Claude (подписка CLI)', profileName: 'Claude CLI', defaultModel: 'subscription', kind: 'cli' },
   'codex-cli': { id: 'codex-cli', label: 'Codex (подписка CLI)', profileName: 'Codex CLI', defaultModel: 'subscription', kind: 'cli' },
   'gemini-cli': { id: 'gemini-cli', label: 'Gemini (подписка CLI)', profileName: 'Gemini CLI', defaultModel: 'subscription', kind: 'cli' },
@@ -9,12 +10,25 @@ export const aiProviders = {
   gemini: { id: 'gemini', label: 'Google Gemini (API)', profileName: 'Gemini', defaultModel: 'gemini-3.8-flash', kind: 'api' },
   anthropic: { id: 'anthropic', label: 'Anthropic Claude (API)', profileName: 'Anthropic', defaultModel: 'claude-sonnet-5-5', kind: 'api' },
 };
-export const aiProviderOrder = ['claude-cli', 'codex-cli', 'gemini-cli', 'openai', 'gemini', 'anthropic'];
+export const aiProviderOrder = ['agy-cli', 'claude-cli', 'codex-cli', 'gemini-cli', 'openai', 'gemini', 'anthropic'];
 
 export async function listModelPresets() {
-  const liveGemini = await listGeminiCliModels();
+  const [liveAgy, liveGemini] = await Promise.all([listAgyCliModels(), listGeminiCliModels()]);
   return {
     '': [['', 'По умолчанию (авто)']],
+    'agy-cli': liveAgy || [
+      ['', 'По умолчанию (Gemini 4 Neon Medium)'],
+      ['gemini-4-neon-medium', 'Gemini 4 Neon (Medium)'],
+      ['gemini-4-neon-high', 'Gemini 4 Neon (High)'],
+      ['gemini-4-neon-xhigh', 'Gemini 4 Neon (XHigh)'],
+      ['gemini-4-neon-low', 'Gemini 4 Neon (Low)'],
+      ['gemini-4-carbon-medium', 'Gemini 4 Carbon (Medium)'],
+      ['gemini-4-carbon-high', 'Gemini 4 Carbon (High)'],
+      ['gemini-4-hydrogen-medium', 'Gemini 4 Hydrogen (Medium)'],
+      ['gemini-4-hydrogen-high', 'Gemini 4 Hydrogen (High)'],
+      ['claude-opus-5-5-medium', 'Claude Opus 5.5 (Medium)'],
+      ['claude-sonnet-5-5-medium', 'Claude Sonnet 5.5 (Medium)'],
+    ],
     'gemini-cli': liveGemini || [
       ['', 'По умолчанию (Auto — подписка Gemini)'],
       ['gemini-3.1-pro-preview-customtools', 'gemini-3.1-pro-preview'],

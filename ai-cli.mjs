@@ -1,9 +1,16 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const cliProviders = {
+  'agy-cli': {
+    id: 'agy-cli',
+    bin: 'agy',
+    label: 'Antigravity (подписка CLI)',
+    profileName: 'Antigravity CLI',
+    defaultModel: 'gemini-4-neon-medium',
+  },
   'claude-cli': {
     id: 'claude-cli',
     bin: 'claude',
@@ -31,6 +38,7 @@ const CACHE_TTL_MS = 60_000;
 const MODELS_CACHE_TTL_MS = 10 * 60_000;
 const binCache = new Map();
 let geminiModelsCache = { at: 0, models: null };
+let agyModelsCache = { at: 0, models: null };
 
 function resolveBinary(bin) {
   const cached = binCache.get(bin);
@@ -54,6 +62,20 @@ function resolveBinary(bin) {
     }
   } catch {}
 
+  if (!resolved && bin === 'agy') {
+    const candidates = process.platform === 'win32'
+      ? [
+          process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe') : '',
+          join(homedir(), 'AppData', 'Local', 'agy', 'bin', 'agy.exe'),
+          join(homedir(), '.local', 'bin', 'agy.exe'),
+        ]
+      : [
+          join(homedir(), '.local', 'bin', 'agy'),
+          '/usr/local/bin/agy',
+        ];
+    resolved = candidates.find(p => p && existsSync(p)) || '';
+  }
+
   binCache.set(bin, { path: resolved, at: Date.now() });
   return resolved;
 }
@@ -61,6 +83,33 @@ function resolveBinary(bin) {
 export function clearCliCache() {
   binCache.clear();
   geminiModelsCache = { at: 0, models: null };
+  agyModelsCache = { at: 0, models: null };
+}
+
+export async function listAgyCliModels() {
+  if (agyModelsCache.models && Date.now() - agyModelsCache.at < MODELS_CACHE_TTL_MS) {
+    return agyModelsCache.models;
+  }
+  const { installed, path } = detectCliProvider('agy-cli');
+  if (!installed) return null;
+  try {
+    const { code, stdout } = await spawnCli(path, ['models'], null, 15_000);
+    if (code !== 0 || !stdout) return null;
+    const models = [['', 'По умолчанию (Gemini 4 Neon Medium)']];
+    for (const line of stdout.split('\n')) {
+      const parts = line.split('\t');
+      if (parts.length < 2) continue;
+      const id = parts[0].trim();
+      const label = parts[1].trim();
+      if (!/^[a-zA-Z0-9_.:-]+$/.test(id)) continue;
+      models.push([id, label || id]);
+    }
+    if (models.length > 1) {
+      agyModelsCache = { at: Date.now(), models };
+      return models;
+    }
+  } catch {}
+  return null;
 }
 
 export async function listGeminiCliModels() {
@@ -115,7 +164,7 @@ function spawnCli(binPath, args, stdinText, timeoutMs) {
     const finalArgs = useCmd ? ['/d', '/c', binPath, ...args] : args;
 
     const child = spawn(command, finalArgs, {
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: [stdinText === null ? 'ignore' : 'pipe', 'pipe', 'pipe'],
       windowsHide: true,
       env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
     });
@@ -165,10 +214,12 @@ function spawnCli(binPath, args, stdinText, timeoutMs) {
       resolve({ code, stdout: cleanOutput(stdout), stderr: cleanOutput(stderr) });
     });
 
-    try {
-      child.stdin.write(stdinText);
-      child.stdin.end();
-    } catch {}
+    if (stdinText !== null && child.stdin) {
+      try {
+        child.stdin.write(stdinText);
+        child.stdin.end();
+      } catch {}
+    }
   });
 }
 
@@ -207,6 +258,17 @@ export async function runCliPrompt(providerId, { systemPrompt = '', prompt = '',
     systemPrompt ? `SYSTEM INSTRUCTIONS:\n${systemPrompt}\n` : '',
     prompt,
   ].filter(Boolean).join('\n');
+
+  if (providerId === 'agy-cli') {
+    const modelToUse = safeModel || meta.defaultModel;
+    const promptArg = fullPrompt.length > 26000 ? fullPrompt.slice(0, 26000) : fullPrompt;
+    const args = ['--output-format', 'text', '--disable-slash-commands', '--model', modelToUse, '-p', promptArg];
+    const { code, stdout, stderr } = await spawnCli(path, args, null, timeoutMs);
+    if (code !== 0 || !stdout) {
+      throw new Error(summarizeCliError(meta.label, code, stderr, stdout));
+    }
+    return { text: stdout, provider: providerId, model: modelToUse };
+  }
 
   if (providerId === 'claude-cli') {
     const args = ['-p', '--output-format', 'text', '--no-session-persistence', '--tools', ''];

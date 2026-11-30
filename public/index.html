@@ -76,13 +76,8 @@
     <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav-wrap" data-i18n="sections">Розділи</button>
 
     <div id="sidebar-nav-wrap" class="sidebar-nav-wrap">
-      <button id="nav-home" class="nav-home" type="button">🏠 <span data-i18n="navHome">Рабочий стол</span></button>
-      <div id="nav-recent-box" class="nav-recent-box" hidden>
-        <span class="nav-label" data-i18n="navRecent">Недавние</span>
-        <div id="nav-recent" class="nav-group-items"></div>
-      </div>
-
-      <details class="nav-group" data-group="promo" open>
+      <button id="nav-home" class="nav-home" type="button">📋 <span data-i18n="navHome">Задачи</span></button>
+      <details class="nav-group" data-group="promo">
         <summary>🚀 <span data-i18n="grpPromo">Продвижение</span></summary>
         <div class="nav-group-items">
           <button id="open-promo" type="button">📈 <span data-i18n="btnPromo">Сводка продвижения</span></button>
@@ -99,7 +94,7 @@
         </div>
       </details>
 
-      <details class="nav-group" data-group="sales" open>
+      <details class="nav-group" data-group="sales">
         <summary>💼 <span data-i18n="grpSales">Клиенты и продажи</span></summary>
         <div class="nav-group-items">
           <button id="open-crm" type="button">💼 <span data-i18n="btnCrm">CRM и сделки</span></button>
@@ -160,13 +155,17 @@
         </div>
       </details>
 
+      <details id="nav-recent-box" class="nav-group nav-recent-box" hidden>
+        <summary data-i18n="navRecent">Недавние</summary>
+        <div id="nav-recent" class="nav-group-items"></div>
+      </details>
+
       <p id="connection" role="status"></p>
     </div>
   </aside>
 
   <header class="top">
     <div class="page-title">
-      <span class="page-label" data-i18n="workspaceLabel">Робоча область</span>
       <h1 id="heading">Overview</h1>
       <p id="page-hint" data-i18n="pageHint">Дедлайни, чернетки, угоди та автоматизовані задачі</p>
     </div>
@@ -174,12 +173,6 @@
     <div class="controls">
       <small id="mode-badge" class="badge" data-state="online" role="status">Планувальник онлайн</small>
       <button id="add" type="button" class="primary">＋ <span data-i18n="btnNewTask">Нова задача</span></button>
-      <div id="lang-quick" class="pw-lang-pills" role="group" aria-label="Language">
-        <button type="button" class="pw-lang-btn active" data-lang-quick="uk">UK</button>
-        <button type="button" class="pw-lang-btn" data-lang-quick="en">EN</button>
-        <button type="button" class="pw-lang-btn" data-lang-quick="ru">RU</button>
-        <button type="button" class="pw-lang-btn" data-lang-quick="de">DE</button>
-      </div>
       <button id="btn-notifications" type="button" class="icon-btn notif-btn" title="Центр сповіщень" aria-label="Notifications">🔔<span id="notif-badge" class="notif-badge" hidden>0</span></button>
       <button id="btn-theme-quick" type="button" class="icon-btn" title="Перемкнути тему" aria-label="Toggle theme">☀️</button>
       <button id="btn-prefs-toggle" type="button" class="icon-btn" aria-expanded="false" aria-controls="prefs-drawer" title="Параметри">⚙️</button>
@@ -203,54 +196,9 @@
       </label>
     </div>
 
-    <div id="live-strip" class="live-strip" aria-label="Жива телеметрія бізнесу">
-      <div class="ls-group">
-        <span class="ls-item"><small data-i18n="lsPipeline">Воронка CRM</small><strong id="ls-pipeline">—</strong></span>
-        <span class="ls-sep"></span>
-        <span class="ls-item"><small data-i18n="lsOpenDeals">Угоди</small><strong id="ls-deals">—</strong></span>
-        <span class="ls-sep"></span>
-        <span class="ls-item"><small data-i18n="lsAttention">До уваги</small><strong id="ls-attention">—</strong></span>
-        <span class="ls-sep"></span>
-        <span class="ls-item"><small data-i18n="lsProcesses">Процеси</small><strong id="ls-processes">—</strong></span>
-        <span class="ls-sep"></span>
-        <span class="ls-item"><small data-i18n="lsProfit">Чистий прибуток</small><strong id="ls-profit">—</strong></span>
-        <span class="ls-sep"></span>
-        <span class="ls-item"><small data-i18n="lsAi">ІІ-провайдер</small><strong id="ls-ai">—</strong></span>
-      </div>
-      <div class="ls-group ls-right">
-        <button id="btn-live-timer" type="button" class="ls-btn timer-pill" title="Запустити або зупинити таймер">⏱ <span id="ls-timer-label">00:00:00</span></button>
-        <button id="btn-quick-chat" type="button" class="ls-btn">💬 <span data-i18n="lsAskAi">Запитати ІІ</span></button>
-        <button id="btn-strip-refresh" type="button" class="ls-btn" title="Оновити телеметрію">↻</button>
-      </div>
-    </div>
   </header>
 
   <main id="main-workspace" tabindex="-1">
-    <section class="card portfolio-hero" id="business-hero" aria-label="Бізнес-зведення">
-      <div class="hero-top">
-        <div>
-          <span class="hero-kicker" id="hero-industry">BUSINESS COMMAND CENTER</span>
-          <div class="portfolio-value" id="hero-pipeline-val">$0</div>
-          <p class="hero-sub" id="hero-sub" data-i18n="heroSub">Открытые сделки в воронке и общее состояние бизнеса</p>
-        </div>
-        <div class="hero-actions">
-          <button type="button" class="hero-btn" data-trigger="#open-promo">🚀 <span data-i18n="btnPromo">Продвижение</span></button>
-          <button type="button" class="hero-btn" data-trigger="#open-content-plan">🗓 <span data-i18n="btnContentPlan">Контент-план</span></button>
-          <button type="button" class="hero-btn" data-trigger="#open-crm">💼 <span data-i18n="heroCrm">Воронка CRM</span></button>
-          <button type="button" class="hero-btn" data-trigger="#open-finance">💰 <span data-i18n="heroFinance">Фінанси</span></button>
-          <button type="button" class="hero-btn" data-trigger="#open-brief">📋 <span data-i18n="heroBrief">Зведення дня</span></button>
-          <a href="/api/report/executive" target="_blank" rel="noopener" class="hero-btn" style="text-decoration:none;">🖨 <span data-i18n="heroReport">Звіт керівника (PDF)</span></a>
-        </div>
-      </div>
-      <div class="portfolio-facts">
-        <div><span data-i18n="factTasks">Всього задач</span><strong id="hero-tasks-total">0</strong></div>
-        <div><span data-i18n="factDone">Виконано</span><strong id="hero-tasks-done" class="up">0</strong></div>
-        <div><span data-i18n="factWon">Виграні угоди</span><strong id="hero-deals-won" class="up">0</strong></div>
-        <div><span data-i18n="factStale">Застряглі угоди (7+ дн)</span><strong id="hero-deals-stale">0</strong></div>
-        <div><span data-i18n="factGoals">Відстежувані цілі</span><strong id="hero-goals-total">0</strong></div>
-      </div>
-    </section>
-
     <section id="metrics" class="grid kpis" aria-label="Task summary"></section>
 
     <section class="board card" aria-labelledby="queue">
@@ -277,21 +225,75 @@
           <a href="/api/export/tasks.csv" class="btn-export" title="Export CSV">⬇ CSV</a>
         </div>
       </div>
-      <form id="task-views" class="row">
-        <select id="saved-task-view" aria-label="Сохранённые виды"></select>
-        <button id="apply-task-view" type="button">Открыть</button>
-        <button id="delete-task-view" type="button">Удалить вид</button>
-        <input id="task-view-name" type="text" maxlength="60" required aria-label="Название вида" placeholder="Название вида">
-        <button id="save-task-view" type="submit">Сохранить новый вид</button>
-        <small id="task-view-status" role="status"></small>
-      </form>
+      <details class="task-views-panel">
+        <summary id="task-views-label">Сохранённые виды</summary>
+        <form id="task-views" class="row">
+          <select id="saved-task-view" aria-label="Сохранённые виды"></select>
+          <button id="apply-task-view" type="button">Открыть</button>
+          <button id="delete-task-view" type="button">Удалить вид</button>
+          <input id="task-view-name" type="text" maxlength="60" required aria-label="Название вида" placeholder="Название вида">
+          <button id="save-task-view" type="submit">Сохранить новый вид</button>
+          <small id="task-view-status" role="status"></small>
+        </form>
+      </details>
       <div id="calendar-range" hidden>
         <label>Period<select id="calendar-period"><option value="week">Week</option><option value="month">Month</option></select></label>
         <label>Pick a date<input id="calendar-date" type="date"></label>
       </div>
-      <p id="empty" hidden></p>
+      <div id="empty" hidden>
+        <p id="empty-message" role="status"></p>
+        <button id="add-first-task" type="button" class="primary" data-i18n="btnNewTask" hidden>Новая задача</button>
+      </div>
       <ul id="tasks"></ul>
     </section>
+    <details class="business-summary">
+      <summary data-i18n="businessSummary">Сводка бизнеса</summary>
+      <section class="card portfolio-hero" id="business-hero" aria-label="Бізнес-зведення">
+        <div class="hero-top">
+          <div>
+            <span class="hero-kicker" id="hero-industry">BUSINESS COMMAND CENTER</span>
+            <div class="portfolio-value" id="hero-pipeline-val">$0</div>
+            <p class="hero-sub" id="hero-sub" data-i18n="heroSub">Открытые сделки в воронке и общее состояние бизнеса</p>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="hero-btn" data-trigger="#open-promo">🚀 <span data-i18n="btnPromo">Продвижение</span></button>
+            <button type="button" class="hero-btn" data-trigger="#open-content-plan">🗓 <span data-i18n="btnContentPlan">Контент-план</span></button>
+            <button type="button" class="hero-btn" data-trigger="#open-crm">💼 <span data-i18n="heroCrm">Воронка CRM</span></button>
+            <button type="button" class="hero-btn" data-trigger="#open-finance">💰 <span data-i18n="heroFinance">Фінанси</span></button>
+            <button type="button" class="hero-btn" data-trigger="#open-brief">📋 <span data-i18n="heroBrief">Зведення дня</span></button>
+            <a href="/api/report/executive" target="_blank" rel="noopener" class="hero-btn" style="text-decoration:none;">🖨 <span data-i18n="heroReport">Звіт керівника (PDF)</span></a>
+          </div>
+        </div>
+        <div class="portfolio-facts">
+          <div><span data-i18n="factTasks">Всього задач</span><strong id="hero-tasks-total">0</strong></div>
+          <div><span data-i18n="factDone">Виконано</span><strong id="hero-tasks-done" class="up">0</strong></div>
+          <div><span data-i18n="factWon">Виграні угоди</span><strong id="hero-deals-won" class="up">0</strong></div>
+          <div><span data-i18n="factStale">Застряглі угоди (7+ дн)</span><strong id="hero-deals-stale">0</strong></div>
+          <div><span data-i18n="factGoals">Відстежувані цілі</span><strong id="hero-goals-total">0</strong></div>
+        </div>
+      </section>
+
+      <div id="live-strip" class="live-strip" aria-label="Жива телеметрія бізнесу">
+        <div class="ls-group">
+          <span class="ls-item"><small data-i18n="lsPipeline">Воронка CRM</small><strong id="ls-pipeline">—</strong></span>
+          <span class="ls-sep"></span>
+          <span class="ls-item"><small data-i18n="lsOpenDeals">Угоди</small><strong id="ls-deals">—</strong></span>
+          <span class="ls-sep"></span>
+          <span class="ls-item"><small data-i18n="lsAttention">До уваги</small><strong id="ls-attention">—</strong></span>
+          <span class="ls-sep"></span>
+          <span class="ls-item"><small data-i18n="lsProcesses">Процеси</small><strong id="ls-processes">—</strong></span>
+          <span class="ls-sep"></span>
+          <span class="ls-item"><small data-i18n="lsProfit">Чистий прибуток</small><strong id="ls-profit">—</strong></span>
+          <span class="ls-sep"></span>
+          <span class="ls-item"><small data-i18n="lsAi">ІІ-провайдер</small><strong id="ls-ai">—</strong></span>
+        </div>
+        <div class="ls-group ls-right">
+          <button id="btn-live-timer" type="button" class="ls-btn timer-pill" title="Запустити або зупинити таймер">⏱ <span id="ls-timer-label">00:00:00</span></button>
+          <button id="btn-quick-chat" type="button" class="ls-btn">💬 <span data-i18n="lsAskAi">Запитати ІІ</span></button>
+          <button id="btn-strip-refresh" type="button" class="ls-btn" title="Оновити телеметрію">↻</button>
+        </div>
+      </div>
+    </details>
   </main>
 
   <!-- Command Palette (Ctrl+K) -->
@@ -348,7 +350,7 @@
       </div>
       <div id="ai-options">
         <label class="check"><input type="checkbox" name="aiEnabled"> Prepare a version with AI</label>
-        <label id="ai-provider-field" hidden>AI provider<select name="aiProvider"><option value="">Auto (first ready)</option><option value="claude-cli">Claude (подписка CLI)</option><option value="codex-cli">Codex (подписка CLI)</option><option value="gemini-cli">Gemini (подписка CLI)</option><option value="openai">OpenAI (API)</option><option value="gemini">Google Gemini (API)</option><option value="anthropic">Anthropic Claude (API)</option></select></label>
+        <label id="ai-provider-field" hidden>AI provider<select name="aiProvider"><option value="">Auto (first ready)</option><option value="agy-cli">Antigravity (подписка CLI)</option><option value="claude-cli">Claude (подписка CLI)</option><option value="codex-cli">Codex (подписка CLI)</option><option value="gemini-cli">Gemini (подписка CLI)</option><option value="openai">OpenAI (API)</option><option value="gemini">Google Gemini (API)</option><option value="anthropic">Anthropic Claude (API)</option></select></label>
         <label id="ai-search-option" class="check" hidden><input type="checkbox" name="aiSearch"> Use web search</label>
         <small id="ai-input-help" hidden>Uses an installed subscription CLI (Claude, Codex, Gemini) or configured API provider with the task title, input data, and business profile.</small>
       </div>
@@ -445,6 +447,7 @@
           <label>Провайдер по умолчанию
             <select id="ai-default-provider">
               <option value="">Авто (все доступные)</option>
+              <option value="agy-cli">Antigravity (подписка CLI)</option>
               <option value="gemini-cli">Gemini (подписка CLI)</option>
               <option value="claude-cli">Claude (подписка CLI)</option>
               <option value="codex-cli">Codex (подписка CLI)</option>

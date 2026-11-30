@@ -18,6 +18,19 @@ let aiProvidersList = [];
 
 let MODEL_PRESETS = {
   '': [['', 'По умолчанию (авто)']],
+  'agy-cli': [
+    ['', 'По умолчанию (Gemini 4 Neon Medium)'],
+    ['gemini-4-neon-medium', 'Gemini 4 Neon (Medium)'],
+    ['gemini-4-neon-high', 'Gemini 4 Neon (High)'],
+    ['gemini-4-neon-xhigh', 'Gemini 4 Neon (XHigh)'],
+    ['gemini-4-neon-low', 'Gemini 4 Neon (Low)'],
+    ['gemini-4-carbon-medium', 'Gemini 4 Carbon (Medium)'],
+    ['gemini-4-carbon-high', 'Gemini 4 Carbon (High)'],
+    ['gemini-4-hydrogen-medium', 'Gemini 4 Hydrogen (Medium)'],
+    ['gemini-4-hydrogen-high', 'Gemini 4 Hydrogen (High)'],
+    ['claude-opus-5-5-medium', 'Claude Opus 5.5 (Medium)'],
+    ['claude-sonnet-5-5-medium', 'Claude Sonnet 5.5 (Medium)'],
+  ],
   'gemini-cli': [
     ['', 'По умолчанию (Auto — подписка Gemini)'],
     ['gemini-3.1-pro-preview-customtools', 'gemini-3.1-pro-preview'],
