@@ -832,10 +832,10 @@ const DICT = {
 "💰 Фінанси, рахунки та грошовий потік",
 "💰 Finanzen, Rechnungen & Cashflow"
 ],
-"⏱ Time Tracker & Billable Hours": [
-"⏱ Учёт времени и оплачиваемые часы",
-"⏱ Облік часу та оплачувані години",
-"⏱ Zeiterfassung & abrechenbare Stunden"
+"⏱️ Time Tracker & Billable Hours": [
+"⏱️ Учёт времени и оплачиваемые часы",
+"⏱️ Облік часу та оплачувані години",
+"⏱️ Zeiterfassung & abrechenbare Stunden"
 ],
 "📚 Knowledge Base, SOPs & Playbooks": [
 "📚 База знаний, регламенты и плейбуки",
@@ -902,10 +902,10 @@ const DICT = {
 "🔔 Центр сповіщень",
 "🔔 Benachrichtigungszentrale"
 ],
-"🗂 Delivery Projects, Milestones & Budget": [
-"🗂 Проекты, этапы и бюджет",
-"🗂 Проєкти, етапи та бюджет",
-"🗂 Projekte, Meilensteine & Budget"
+"🗂️ Delivery Projects, Milestones & Budget": [
+"🗂️ Проекты, этапы и бюджет",
+"🗂️ Проєкти, етапи та бюджет",
+"🗂️ Projekte, Meilensteine & Budget"
 ],
 "🔌 Outbound Webhooks (Zapier / Make / n8n / Slack)": [
 "🔌 Исходящие вебхуки (Zapier / Make / n8n / Slack)",
@@ -922,10 +922,10 @@ const DICT = {
 "⭐ Відгуки клієнтів та NPS-опитування",
 "⭐ Kundenfeedback & NPS-Umfragen"
 ],
-"🏷 Inventory, Stock & Reorder Alerts": [
-"🏷 Склад, остатки и сигналы о дозаказе",
-"🏷 Склад, залишки та сигнали про дозамовлення",
-"🏷 Lager, Bestand & Nachbestellwarnungen"
+"🏷️ Inventory, Stock & Reorder Alerts": [
+"🏷️ Склад, остатки и сигналы о дозаказе",
+"🏷️ Склад, залишки та сигнали про дозамовлення",
+"🏷️ Lager, Bestand & Nachbestellwarnungen"
 ],
 "🧾 Vendors, Suppliers & Recurring SaaS Bills": [
 "🧾 Поставщики и регулярные платежи за сервисы",
@@ -942,10 +942,10 @@ const DICT = {
 "🧭 OKR — цілі та ключові результати",
 "🧭 OKRs — Ziele & Schlüsselergebnisse"
 ],
-"🎙 Meeting Notes & Action Items → Tasks": [
-"🎙 Протоколы встреч и поручения → задачи",
-"🎙 Протоколи зустрічей і доручення → задачі",
-"🎙 Meeting-Notizen & To-dos → Aufgaben"
+"🎙️ Meeting Notes & Action Items → Tasks": [
+"🎙️ Протоколы встреч и поручения → задачи",
+"🎙️ Протоколи зустрічей і доручення → задачі",
+"🎙️ Meeting-Notizen & To-dos → Aufgaben"
 ],
 "📜 Contracts & Legal Renewals Vault": [
 "📜 Договоры и сроки продления",
@@ -1057,10 +1057,10 @@ const DICT = {
 "✓ Позначити оплату",
 "✓ Als bezahlt markieren"
 ],
-"🖨 Print": [
-"🖨 Печать",
-"🖨 Друк",
-"🖨 Drucken"
+"🖨️ Print": [
+"🖨️ Печать",
+"🖨️ Друк",
+"🖨️ Drucken"
 ],
 "⬇ Export Invoices CSV": [
 "⬇ Экспорт счетов в CSV",
@@ -4336,7 +4336,37 @@ function lookup(text) {
       return out[i].replace(/\$(\d)/g, (_, n) => { const part = m[n] ?? ''; const sub = DICT[part]; return sub ? sub[i] : part; });
     }
   }
+  return composite(key, i);
+}
+// Labels glued from known pieces: "New lead · 3", "Net Profit (12%)", "1 prospect(s) · 0 missing".
+const EXTRA = {
+  'Net Profit': ['Чистая прибыль', 'Чистий прибуток', 'Nettogewinn'],
+  'Unpaid Invoices': ['Неоплаченные счета', 'Неоплачені рахунки', 'Offene Rechnungen'],
+  'overdue': ['просрочено', 'прострочено', 'überfällig'],
+  'prospect(s)': ['площадок', 'майданчиків', 'Plattformen'],
+  'active outreach': ['в работе', 'в роботі', 'in Arbeit'],
+  'live backlink(s)': ['живых ссылок', 'живих посилань', 'aktive Backlinks'],
+  'missing': ['пропало', 'зникло', 'fehlt'],
+};
+function piece(text, i) {
+  const t = text.trim();
+  if (!t) return null;
+  const hit = DICT[t] || EXTRA[t];
+  if (hit) return hit[i];
+  const num = t.match(/^(\d+(?:[.,]\d+)?%?) (.+)$/);
+  if (num) { const h = DICT[num[2]] || EXTRA[num[2]]; if (h) return `${num[1]} ${h[i]}`; }
+  const paren = t.match(/^(.+?) \((.*)\)$/);
+  if (paren) {
+    const head = DICT[paren[1]] || EXTRA[paren[1]];
+    if (head) return `${head[i]} (${paren[2].split(' · ').map(x => piece(x, i) ?? x).join(' · ')})`;
+  }
   return null;
+}
+function composite(key, i) {
+  const parts = key.split(' · ');
+  let changed = false;
+  const out = parts.map(part => { const t = piece(part, i); if (t !== null) changed = true; return t ?? part; });
+  return changed ? out.join(' · ') : null;
 }
 export function translateText(text) {
   const t = lookup(String(text ?? ''));

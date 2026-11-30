@@ -334,9 +334,6 @@ function applyLang(lang) {
   document.documentElement.lang = valid;
   localStorage.setItem('biz_lang', valid);
   if (langSelect) langSelect.value = valid;
-  for (const btn of $$('[data-lang-quick]')) {
-    btn.classList.toggle('active', btn.dataset.langQuick === valid);
-  }
   for (const el of $$('[data-i18n]')) {
     const key = el.dataset.i18n;
     if (I18N[valid]?.[key]) el.textContent = I18N[valid][key];
@@ -347,9 +344,6 @@ function applyLang(lang) {
 }
 applyLang(localStorage.getItem('biz_lang') || 'ru');
 langSelect?.addEventListener('change', () => applyLang(langSelect.value));
-for (const btn of $$('[data-lang-quick]')) {
-  btn.addEventListener('click', () => applyLang(btn.dataset.langQuick));
-}
 
 /* 4. Sidebar collapse & mobile nav & prefs drawer */
 const railBtn = $('#btn-rail-collapse');
@@ -502,13 +496,13 @@ function getCommands() {
     { label: '🏠 ' + t('navHome'), hint: 'home', run: () => window.bizGoHome?.('') },
     { label: '🚀 ' + t('btnPromo'), hint: 'seo', run: () => $('#open-promo')?.click() },
     { label: '🔑 ' + t('btnKeywords'), hint: 'seo', run: () => $('#open-keywords')?.click() },
-    { label: '🗓 ' + t('btnContentPlan'), hint: 'seo', run: () => $('#open-content-plan')?.click() },
+    { label: '📅 ' + t('btnContentPlan'), hint: 'seo', run: () => $('#open-content-plan')?.click() },
     { label: '💼 ' + t('btnCrm'), hint: 'modal', run: () => $('#open-crm')?.click() },
     { label: '📄 ' + t('btnProposals'), hint: 'modal', run: () => $('#open-proposals')?.click() },
     { label: '👥 ' + t('btnClients'), hint: 'modal', run: () => $('#open-clients')?.click() },
     { label: '📝 ' + t('btnForms'), hint: 'modal', run: () => $('#open-forms')?.click() },
     { label: '📅 ' + t('btnBookings'), hint: 'modal', run: () => $('#open-bookings')?.click() },
-    { label: '🎙 ' + t('btnMeetings'), hint: 'modal', run: () => $('#open-meetings')?.click() },
+    { label: '🎙️ ' + t('btnMeetings'), hint: 'modal', run: () => $('#open-meetings')?.click() },
     { label: '📜 ' + t('btnContracts'), hint: 'legal', run: () => $('#open-contracts')?.click() },
     { label: '🎫 ' + t('btnTickets'), hint: 'modal', run: () => $('#open-tickets')?.click() },
     { label: '⭐ ' + t('btnSurveys'), hint: 'modal', run: () => $('#open-surveys')?.click() },
@@ -517,17 +511,17 @@ function getCommands() {
     { label: '🧭 ' + t('btnOkrs'), hint: 'strategy', run: () => $('#open-okrs')?.click() },
     { label: '💰 ' + t('btnFinance'), hint: 'modal', run: () => $('#open-finance')?.click() },
     { label: '📦 ' + t('btnCatalog'), hint: 'modal', run: () => $('#open-catalog')?.click() },
-    { label: '🏷 ' + t('btnInventory'), hint: 'modal', run: () => $('#open-inventory')?.click() },
+    { label: '🏷️ ' + t('btnInventory'), hint: 'modal', run: () => $('#open-inventory')?.click() },
     { label: '🧾 ' + t('btnVendors'), hint: 'modal', run: () => $('#open-vendors')?.click() },
     { label: '📈 ' + t('btnAnalytics'), hint: 'modal', run: () => $('#open-analytics')?.click() },
-    { label: '⏱ ' + t('btnTime'), hint: 'modal', run: () => $('#open-time')?.click() },
-    { label: '🗂 ' + t('btnProjects'), hint: 'modal', run: () => $('#open-projects')?.click() },
+    { label: '⏱️ ' + t('btnTime'), hint: 'modal', run: () => $('#open-time')?.click() },
+    { label: '🗂️ ' + t('btnProjects'), hint: 'modal', run: () => $('#open-projects')?.click() },
     { label: '🔌 ' + t('btnWebhooks'), hint: 'integrations', run: () => $('#open-webhooks')?.click() },
     { label: '🤖 ' + t('btnRules'), hint: 'modal', run: () => $('#open-rules')?.click() },
     { label: '📚 ' + t('btnWiki'), hint: 'modal', run: () => $('#open-wiki')?.click() },
     { label: '🧑‍🤝‍🧑 ' + t('btnTeam'), hint: 'modal', run: () => $('#open-team')?.click() },
     { label: '🔔 Live Notifications', hint: 'alerts', run: () => $('#btn-notifications')?.click() },
-    { label: '🖨 ' + t('heroReport'), hint: 'report', run: () => window.open('/api/report/executive', '_blank', 'noopener') },
+    { label: '🖨️ ' + t('heroReport'), hint: 'report', run: () => window.open('/api/report/executive', '_blank', 'noopener') },
     { label: '💾 ' + t('btnBackup'), hint: 'export', run: () => { location.href = '/api/backup/export'; } },
     { label: '⚡ ' + t('btnProcesses'), hint: 'modal', run: () => $('#open-processes')?.click() },
     { label: '🎯 ' + t('btnGoals'), hint: 'modal', run: () => $('#open-goals')?.click() },

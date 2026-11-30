@@ -6,7 +6,8 @@ const lang = () => (['ru', 'uk', 'en', 'de'].includes(window.BIZ_LANG) ? window.
 
 // [ru, uk, en, de]
 const NAV = {
-  navHome: ['Рабочий стол', 'Робочий стіл', 'Dashboard', 'Dashboard'],
+  navHome: ['Задачи', 'Задачі', 'Tasks', 'Aufgaben'],
+  businessSummary: ['Сводка бизнеса', 'Огляд бізнесу', 'Business overview', 'Geschäftsübersicht'],
   navRecent: ['Недавние', 'Нещодавні', 'Recent', 'Zuletzt geöffnet'],
   grpPromo: ['Продвижение', 'Просування', 'Promotion', 'Online-Marketing'],
   grpSales: ['Клиенты и продажи', 'Клієнти та продажі', 'Clients & sales', 'Kunden & Vertrieb'],
@@ -64,7 +65,7 @@ const NAV = {
   areaStrategy: ['Стратегия и бизнес-планы', 'Стратегія та бізнес-плани', 'Strategy & business plans', 'Strategie & Businesspläne'],
   areaDeals: ['КП и договоры', 'КП та договори', 'Quotes & contracts', 'Angebote & Verträge'],
   areaOps: ['Операции и улучшения', 'Операції та покращення', 'Operations & improvements', 'Betrieb & Verbesserungen'],
-  pageHintHome: ['Что сделать сегодня: задачи, публикации, сделки', 'Що зробити сьогодні: задачі, публікації, угоди', 'What to do today: tasks, posts, deals', 'Was heute ansteht: Aufgaben, Beiträge, Deals'],
+  pageHintHome: ['Планируйте работу и отслеживайте сроки.', 'Плануйте роботу та стежте за термінами.', 'Plan work and track deadlines.', 'Arbeit planen und Fristen im Blick behalten.'],
   heroSub: ['Открытые сделки в воронке и общее состояние бизнеса', 'Відкриті угоди у воронці та загальний стан бізнесу', 'Open deals in the pipeline and overall business health', 'Offene Deals in der Pipeline und Gesamtzustand des Unternehmens'],
   auPageUrl: ['Адрес страницы (необязательно)', 'Адреса сторінки (необов’язково)', 'Page URL (optional)', 'Seiten-URL (optional)'],
   auTarget: ['Ваша страница для проверки обратной ссылки (необязательно)', 'Ваша сторінка для перевірки зворотного посилання (необов’язково)', 'Backlink target URL (optional)', 'Ziel-URL für Backlink-Prüfung (optional)'],
@@ -87,11 +88,11 @@ const PAGE_TITLES = {
   'crm-dialog': ['💼', 'btnCrm'], 'clients-dialog': ['👥', 'btnClients'], 'proposals-dialog': ['📄', 'btnProposals'],
   'contracts-dialog': ['📜', 'btnContracts'], 'forms-dialog': ['📝', 'btnForms'], 'bookings-dialog': ['📅', 'btnBookings'],
   'tickets-dialog': ['🎫', 'btnTickets'], 'surveys-dialog': ['⭐', 'btnSurveys'], 'finance-dialog': ['💰', 'btnFinance'],
-  'analytics-dialog': ['📈', 'btnAnalytics'], 'catalog-dialog': ['📦', 'btnCatalog'], 'time-dialog': ['⏱', 'btnTime'],
-  'vendors-dialog': ['🧾', 'btnVendors'], 'brief-dialog': ['📋', 'btnBrief'], 'projects-dialog': ['🗂', 'btnProjects'],
+  'analytics-dialog': ['📈', 'btnAnalytics'], 'catalog-dialog': ['📦', 'btnCatalog'], 'time-dialog': ['⏱️', 'btnTime'],
+  'vendors-dialog': ['🧾', 'btnVendors'], 'brief-dialog': ['📋', 'btnBrief'], 'projects-dialog': ['🗂️', 'btnProjects'],
   'goals-dialog': ['🎯', 'btnGoals'], 'okrs-dialog': ['🧭', 'btnOkrs'], 'process-dialog': ['⚡', 'btnProcesses'],
   'rules-dialog': ['🤖', 'btnRules'], 'wiki-dialog': ['📚', 'btnWiki'], 'team-dialog': ['🧑‍🤝‍🧑', 'btnTeam'],
-  'meetings-dialog': ['🎙', 'btnMeetings'], 'inventory-dialog': ['🏷', 'btnInventory'], 'business-dialog': ['🏢', 'btnBusiness'],
+  'meetings-dialog': ['🎙️', 'btnMeetings'], 'inventory-dialog': ['🏷️', 'btnInventory'], 'business-dialog': ['🏢', 'btnBusiness'],
   'settings-dialog': ['🔑', 'btnSettings'], 'webhooks-dialog': ['🔌', 'btnWebhooks'], 'health-dialog': ['💚', 'btnHealth'],
   'seo-dialog': ['📊', 'btnSeo'], 'seo-audit-dialog': ['🔎', 'btnSeoAudit'], 'outreach-dialog': ['🔗', 'btnOutreach'],
   'campaigns-dialog': ['📣', 'btnCampaigns'], 'competitors-dialog': ['⚔️', 'btnCompetitors'],
@@ -127,8 +128,11 @@ function groupLabelFor(route) {
 }
 function markActive(route) {
   for (const b of $$('.sidebar [id^="open-"], #nav-home')) b.removeAttribute('aria-current');
-  if (route) $('#open-' + route)?.setAttribute('aria-current', 'page');
-  else $('#nav-home')?.setAttribute('aria-current', 'page');
+  const active = route ? $('#open-' + route) : $('#nav-home');
+  active?.setAttribute('aria-current', 'page');
+  const group = active?.closest('details.nav-group');
+  if (group) group.open = true;
+  requestAnimationFrame(() => active?.scrollIntoView({ block: 'nearest' }));
 }
 function setHeader(dlg) {
   const h2 = dlg.querySelector('h2');
@@ -182,6 +186,7 @@ function goHome(areaKey) {
 }
 window.bizGoHome = goHome;
 $('#nav-home')?.addEventListener('click', () => goHome(''));
+$('#page-back')?.addEventListener('click', () => { if (current) current.close(); else goHome(''); });
 $('#areas')?.addEventListener('click', () => { if (current) current.close(); markActive(null); });
 
 function openRoute(route) {
@@ -234,9 +239,16 @@ function renderRecent() {
 
 /* ---------- Remember which menu groups are open ---------- */
 const groupState = (() => { try { return JSON.parse(localStorage.getItem('biz_nav_groups') || '{}'); } catch { return {}; } })();
-for (const d of $$('details.nav-group[data-group]')) {
-  if (Object.hasOwn(groupState, d.dataset.group)) d.open = groupState[d.dataset.group];
-  d.addEventListener('toggle', () => { groupState[d.dataset.group] = d.open; try { localStorage.setItem('biz_nav_groups', JSON.stringify(groupState)); } catch {} });
+const navGroups = $$('details.nav-group[data-group]');
+// Accordion: one group open at a time, so the menu never grows past the screen.
+const savedOpen = navGroups.find(d => groupState[d.dataset.group]);
+for (const d of navGroups) d.open = d === savedOpen;
+for (const d of navGroups) {
+  d.addEventListener('toggle', () => {
+    if (d.open) for (const other of navGroups) if (other !== d && other.open) other.open = false;
+    for (const g of navGroups) groupState[g.dataset.group] = g.open;
+    try { localStorage.setItem('biz_nav_groups', JSON.stringify(groupState)); } catch {}
+  });
 }
 function closeMobileNav() {
   const toggle = $('#nav-toggle');

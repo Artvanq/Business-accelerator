@@ -22,6 +22,19 @@ const APP_L10N = {
     queue: { calendarMonth: 'Monatskalender', calendarWeek: 'Wochenkalender', kanban: 'Kanban-Board', history: 'Aktivitätsprotokoll', attention: 'Braucht Aufmerksamkeit', list: 'Aufgabenliste' } },
 };
 const appL = () => APP_L10N[window.BIZ_LANG] ?? APP_L10N.ru;
+const EMPTY_TASK_L10N = {
+  ru: { empty: 'Задач пока нет', filtered: 'По выбранным фильтрам задач нет', calendar: 'В выбранном периоде нет задач или публикаций', history: 'В журнале пока нет записей по этому запросу', attention: 'Нет задач, требующих внимания' },
+  uk: { empty: 'Задач поки немає', filtered: 'За вибраними фільтрами задач немає', calendar: 'У вибраному періоді немає задач або публікацій', history: 'У журналі немає записів за цим запитом', attention: 'Немає задач, що потребують уваги' },
+  en: { empty: 'No tasks yet', filtered: 'No tasks match these filters', calendar: 'No tasks or posts in this period', history: 'No matching activity in the log', attention: 'No tasks need attention' },
+  de: { empty: 'Noch keine Aufgaben', filtered: 'Keine Aufgaben für diese Filter', calendar: 'Keine Aufgaben oder Beiträge in diesem Zeitraum', history: 'Keine passenden Einträge im Protokoll', attention: 'Keine Aufgaben erfordern Aufmerksamkeit' },
+};
+
+function renderEmptyTasks(count, state) {
+  get('#empty').hidden = count > 0;
+  get('#empty-message').textContent = (EMPTY_TASK_L10N[window.BIZ_LANG] ?? EMPTY_TASK_L10N.ru)[state];
+  get('#add-first-task').hidden = state !== 'empty';
+}
+
 const TASK_VIEW_L10N = {
   ru: { dateLabel: 'Дата запуска', dates: ['Все даты запуска', 'До сегодня', 'Сегодня', 'Ближайшие 7 дней'],
     saved: 'Сохранённые виды', open: 'Открыть', remove: 'Удалить вид', name: 'Название вида',
@@ -152,6 +165,8 @@ async function refresh() {
 }
 
 function render() {
+  const locale = window.BIZ_LANG ?? 'ru';
+  const taskDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   for (const button of nav.children) button.setAttribute('aria-current', button.dataset.area === area ? 'page' : 'false');
   if (!document.body.classList.contains('page-mode')) get('#heading').textContent = window.bizAreaLabel?.(area) ?? areas[area] ?? 'Overview';
   const scoped = tasks.filter(task => !area || task.area === area);
@@ -180,10 +195,12 @@ function render() {
   attentionCard.onclick = () => { filter.value = ''; view.value = view.value === 'attention' ? 'list' : 'attention'; render(); };
   metrics.append(attentionCard);
   const searchTerm = taskSearch.value.trim().toLocaleLowerCase();
+  const emptyListState = searchTerm || filter.value || taskDateFilter.value ? 'filtered' : 'empty';
   const [start, end] = taskDateRange(taskDateFilter.value, now);
   let visible = scoped.filter(task => (!filter.value || task.status === filter.value) &&
     (!taskDateFilter.value || (task.due >= start && task.due < end)) &&
-    (!searchTerm || [task.title, areas[task.area], task.draft].some(s => String(s || '').toLocaleLowerCase().includes(searchTerm))))
+    (!searchTerm || [task.title, window.bizAreaLabel?.(task.area), areas[task.area], task.draft]
+      .some(s => String(s || '').toLocaleLowerCase().includes(searchTerm))))
     .sort((a, b) => a.due - b.due);
   const calendar = view.value === 'calendar';
   const kanban = view.value === 'kanban';
@@ -237,7 +254,7 @@ function render() {
         const titleEl = document.createElement('strong');
         titleEl.textContent = task.title;
         const metaEl = document.createElement('span');
-        metaEl.textContent = [areas[task.area], format.format(task.due)].filter(Boolean).join(' · ');
+        metaEl.textContent = [window.bizAreaLabel?.(task.area) ?? areas[task.area], taskDateFormat.format(task.due)].filter(Boolean).join(' · ');
         card.append(titleEl, metaEl);
         if (attention.has(task.id)) {
           const warn = document.createElement('small');
@@ -251,9 +268,7 @@ function render() {
       col.append(cardsWrap);
       list.append(col);
     }
-    const empty = get('#empty');
-    empty.hidden = visible.length > 0;
-    empty.textContent = searchTerm ? 'No tasks match your search.' : 'Add the first task in this section.';
+    renderEmptyTasks(visible.length, emptyListState);
     return;
   }
   let entries = history
@@ -271,7 +286,7 @@ function render() {
       .sort((a, b) => (a.at ?? a.task.due) - (b.at ?? b.task.due));
   }
   let lastDay;
-  const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'full' });
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full' });
   for (const { task, event, at = task.due, publication, channelId } of entries) {
     if (calendar) {
       const day = dateFormat.format(at);
@@ -289,9 +304,10 @@ function render() {
     const details = document.createElement('span');
     const status = document.createElement('span');
     name.textContent = task.title;
-    details.textContent = [areas[task.area], format.format(task.due), task.repeat && 'Every ' + task.repeat + ' d'].filter(Boolean).join(' · ');
-    if (event) details.textContent = [areas[task.area], format.format(event.at), event.note].filter(Boolean).join(' · ');
-    if (publication) details.textContent = [socialChannelLabels[channelId] ?? channelId ?? 'Telegram', publication.destination, format.format(at)].filter(Boolean).join(' · ');
+    const taskArea = window.bizAreaLabel?.(task.area) ?? areas[task.area];
+    details.textContent = [taskArea, taskDateFormat.format(task.due), task.repeat && 'Every ' + task.repeat + ' d'].filter(Boolean).join(' · ');
+    if (event) details.textContent = [taskArea, taskDateFormat.format(event.at), event.note].filter(Boolean).join(' · ');
+    if (publication) details.textContent = [socialChannelLabels[channelId] ?? channelId ?? 'Telegram', publication.destination, taskDateFormat.format(at)].filter(Boolean).join(' · ');
     if (needsAttention) details.textContent += ' · ' + attention.get(task.id).label;
     status.textContent = publication ? eventNames[(channelId === 'telegram' ? 'telegram_' : 'social_') + publication.state] : event ? eventNames[event.type] :
       isWaiting(task) ? eventNames.step_waiting : statuses[task.status];
@@ -303,12 +319,7 @@ function render() {
     item.append(button);
     list.append(item);
   }
-  const empty = get('#empty');
-  empty.hidden = entries.length > 0;
-  empty.textContent = filter.value ? 'No tasks with this status yet.' : 'Add the first task in this section.';
-  if (calendar) empty.textContent = isMonth ? 'No matching tasks or posts in the selected month.' : 'No matching tasks or posts in the selected week.';
-  if (history) empty.textContent = 'No matching events in the log.';
-  if (needsAttention) empty.textContent = 'No tasks need attention for the selected filter.';
+  renderEmptyTasks(entries.length, calendar ? 'calendar' : history ? 'history' : needsAttention ? 'attention' : emptyListState);
 }
 
 function attentionReason(task, now) {
@@ -1015,6 +1026,7 @@ get('#workflow-example').onclick = async () => {
 };
 
 get('#add').onclick = () => open();
+get('#add-first-task').onclick = () => open();
 document.addEventListener('crm:open-task', event => open(event.detail.task, event.detail));
 document.addEventListener('process:task', event => open(event.detail));
 document.addEventListener('seo:schedule', event => open(undefined, {
@@ -1308,6 +1320,7 @@ function renderTaskViewOptions(selected = savedTaskView.value) {
 function localizeTaskViews() {
   const labels = taskViewL();
   taskDateFilter.setAttribute('aria-label', labels.dateLabel);
+  get('#task-views-label').textContent = labels.saved;
   for (const [index, option] of [...taskDateFilter.options].entries()) option.textContent = labels.dates[index];
   savedTaskView.setAttribute('aria-label', labels.saved);
   taskViewName.placeholder = labels.name;

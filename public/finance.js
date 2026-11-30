@@ -123,7 +123,7 @@ function renderInvoices() {
     printLink.target = '_blank';
     printLink.rel = 'noopener';
     printLink.className = 'btn-export';
-    printLink.textContent = '🖨 Print';
+    printLink.textContent = '🖨️ Print';
     right.append(printLink);
 
     const editBtn = document.createElement('button');
