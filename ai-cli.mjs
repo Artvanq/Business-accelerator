@@ -135,7 +135,15 @@ function summarizeCliError(providerId, code, stderr, stdout) {
   if (low.includes('rate limit') || low.includes('quota') || low.includes('capacity')) {
     return `${providerId}: достигнут лимит подписки, попробуйте другого агента.`;
   }
-  const snippet = combined.split('\n').filter(l => l.trim() && !l.startsWith('WARNING:') && !l.startsWith('    at ')).slice(0, 2).join(' ').slice(0, 180);
+  const snippet = combined
+    .split('\n')
+    .filter(l => {
+      const t = l.trim();
+      return t && !t.startsWith('WARNING:') && !t.startsWith('Warning:') && !t.startsWith('    at ') && !t.startsWith('Ripgrep ') && !t.startsWith('Skill conflict ');
+    })
+    .slice(-2)
+    .join(' ')
+    .slice(0, 180);
   return snippet ? `${providerId} (код ${code}): ${snippet}` : `${providerId} завершился с кодом ${code}`;
 }
 
@@ -185,7 +193,7 @@ export async function runCliPrompt(providerId, { systemPrompt = '', prompt = '',
   }
 
   // gemini-cli
-  const args = ['-p', 'Follow the instructions and answer the request from stdin.', '-o', 'text', '--approval-mode', 'plan'];
+  const args = ['--skip-trust', '-o', 'text', '-p', 'Answer'];
   if (safeModel) args.push('-m', safeModel);
   const { code, stdout, stderr } = await spawnCli(path, args, fullPrompt, timeoutMs);
   if (code !== 0 || !stdout) {
