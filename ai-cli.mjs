@@ -262,8 +262,14 @@ export async function runCliPrompt(providerId, { systemPrompt = '', prompt = '',
   if (providerId === 'agy-cli') {
     const modelToUse = safeModel || meta.defaultModel;
     const promptArg = fullPrompt.length > 26000 ? fullPrompt.slice(0, 26000) : fullPrompt;
-    const args = ['--output-format', 'text', '--disable-slash-commands', '--model', modelToUse, '-p', promptArg];
-    const { code, stdout, stderr } = await spawnCli(path, args, null, timeoutMs);
+    const args = [
+      '--output-format', 'text',
+      '--disable-slash-commands',
+      '--dangerously-skip-permissions',
+      '--model', modelToUse,
+      '-p', promptArg,
+    ];
+    const { code, stdout, stderr } = await spawnCli(path, args, null, Math.max(timeoutMs, 180_000));
     if (code !== 0 || !stdout) {
       throw new Error(summarizeCliError(meta.label, code, stderr, stdout));
     }

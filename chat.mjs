@@ -433,7 +433,10 @@ export async function chatWithBusiness(settings, input, context) {
   const errors = [];
   for (const config of candidates) {
     try {
-      const rawReply = await callLLM(config, systemPrompt, messages);
+      const effectivePrompt = config.provider === 'agy-cli'
+        ? systemPrompt + '\nYou are running via Antigravity CLI with the chrome-devtools MCP server enabled. When the user asks you to work in their Chrome browser (open pages, inspect tabs, fill forms, click buttons, check sites), use the chrome-devtools MCP tools directly. Do not claim you cannot access Chrome unless a chrome-devtools tool call actually fails; if it fails to connect, briefly tell the user to enable remote debugging at chrome://inspect/#remote-debugging. Never bypass CAPTCHAs — pause and ask the user to solve them in Chrome.'
+        : systemPrompt;
+      const rawReply = await callLLM(config, effectivePrompt, messages);
       const { cleanReply, agentActions } = extractAgentActions(rawReply, lang, defaultCurrency);
       const navActions = buildContextualActions(message, personaId, lang, summary, false);
       const actions = agentActions.length ? [...agentActions, ...navActions.slice(0, 1)] : navActions;
