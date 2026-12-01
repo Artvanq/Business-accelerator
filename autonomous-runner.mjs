@@ -259,6 +259,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
     stopping: false,
     verifyingLive: false,
     autoResume: true,
+    rotateStrategies: false,
     goal: DEFAULT_GOAL,
     provider: 'agy-cli',
     model: '',
@@ -374,11 +375,17 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
       ? `- PERSISTENT CHROME TAB RULE (currently ${openTabsCount}/${MAX_OPEN_CAPTCHA_TABS} open tabs): When you fill out a directory form and hit a CAPTCHA, LEAVE THAT TAB OPEN with all form fields filled so the user can click "I'm not a robot" + Submit later! Use new_page to open a fresh tab for the next site. For sites that succeeded (submitted/live) or failed/paid, CLOSE their tab (close_page) so only filled CAPTCHA tabs stay open (keep total open tabs <= ${MAX_OPEN_CAPTCHA_TABS}).`
       : `- PERSISTENT CHROME TAB RULE (LIMIT REACHED: ${openTabsCount}/${MAX_OPEN_CAPTCHA_TABS} open tabs): Do NOT leave any additional CAPTCHA tabs open — record them in "captcha" and close_page so Chrome does not run out of memory. Prefer finding open German directories WITHOUT CAPTCHA.`;
 
+    const presetKeys = Object.keys(STRATEGY_PRESETS);
+    const activePresetKey = state.rotateStrategies
+      ? presetKeys[Math.floor((Math.max(1, cycleNumber) - 1) / 2) % presetKeys.length]
+      : '';
+    const effectiveGoal = activePresetKey ? STRATEGY_PRESETS[activePresetKey].goal : state.goal;
+
     return [
-      `AUTONOMOUS OVERNIGHT BACKLINK AGENT — CYCLE #${cycleNumber}`,
+      `AUTONOMOUS OVERNIGHT BACKLINK AGENT — CYCLE #${cycleNumber}${activePresetKey ? ' · STRATEGY: ' + STRATEGY_PRESETS[activePresetKey].label : ''}`,
       '',
       'USER GOAL:',
-      state.goal,
+      effectiveGoal,
       '',
       'BUSINESS PROFILE (NAP):',
       JSON.stringify({
@@ -683,6 +690,15 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
       const n = Number(input.cycleTimeoutMinutes);
       if (Number.isInteger(n) && n >= 2 && n <= 30) state.cycleTimeoutMinutes = n;
     }
+    if (typeof input.autoResume === 'boolean') {
+      state.autoResume = input.autoResume;
+    }
+    if (typeof input.rotateStrategies === 'boolean') {
+      state.rotateStrategies = input.rotateStrategies;
+    }
+    if (input.singleCycle === true) {
+      state.maxCycles = state.cyclesDone + 1;
+    }
     const { installed } = detectCliProvider(state.provider);
     if (!installed) throw new Error(`${cliProviders[state.provider]?.label || state.provider} не установлен на этом ПК`);
 
@@ -780,6 +796,24 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
     return snapshot();
   }
 
+  function inspectBacklinkHtml(rawHtml, targetDomain) {
+    const escaped = targetDomain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const aRe = new RegExp(`<a\\b([^>]*href=["'][^"']*${escaped}[^"']*["'][^>]*)>([\\s\\S]*?)<\\/a>`, 'i');
+    const m = rawHtml.match(aRe);
+    if (m) {
+      const attrs = m[1] || '';
+      const relMatch = attrs.match(/\brel=["']([^"']+)["']/i);
+      const rel = (relMatch?.[1] || '').toLowerCase();
+      const isNoFollow = /\b(nofollow|ugc|sponsored)\b/.test(rel);
+      const anchor = (m[2] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+      return { found: true, linkType: isNoFollow ? 'nofollow' : 'dofollow', anchor };
+    }
+    if (rawHtml.toLowerCase().includes(targetDomain)) {
+      return { found: true, linkType: 'mention', anchor: '' };
+    }
+    return { found: false, linkType: '', anchor: '' };
+  }
+
   async function verifyLiveLinks() {
     if (state.verifyingLive) return snapshot();
     const targetWebsite = getBusiness?.()?.website || 'https://www.clean-riesa.de/';
@@ -788,6 +822,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
     state.verifyingLive = true;
     save();
     let foundLive = 0;
+    let dofollowCount = 0;
     try {
       for (const item of candidates.slice(0, 30)) {
         try {
@@ -798,11 +833,15 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BusinessOS-LinkCheck/1.0)' },
           });
           if (!res.ok) continue;
-          const html = (await res.text()).toLowerCase();
-          if (html.includes(targetDomain)) {
+          const html = await res.text();
+          const check = inspectBacklinkHtml(html, targetDomain);
+          if (check.found) {
             item.status = 'live';
+            item.linkType = check.linkType;
+            if (check.anchor) item.anchor = check.anchor;
             item.verifiedAt = Date.now();
             foundLive++;
+            if (check.linkType === 'dofollow') dofollowCount++;
             try { recordSite?.(item, 'live'); } catch {}
           }
         } catch {}
@@ -812,7 +851,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
         startedAt: Date.now(),
         finishedAt: Date.now(),
         status: 'ok',
-        summary: `Проверка LIVE завершена: проверено ${Math.min(candidates.length, 30)} ссылок, подтверждено LIVE: ${foundLive}.`,
+        summary: `Проверка LIVE завершена: проверено ${Math.min(candidates.length, 30)} ссылок, LIVE: ${foundLive} (dofollow: ${dofollowCount}).`,
         live: [], submitted: [], captcha: [], failed: [],
       });
     } finally {
@@ -824,9 +863,9 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
 
   function exportCsv() {
     const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const rows = [['Domain', 'URL', 'Status', 'Note', 'Updated']];
+    const rows = [['Domain', 'URL', 'Status', 'LinkType', 'Anchor', 'Note', 'Updated']];
     for (const d of state.processedDomains) {
-      rows.push([d.domain, d.url, d.status, d.note || '', d.at ? new Date(d.at).toISOString() : '']);
+      rows.push([d.domain, d.url, d.status, d.linkType || '', d.anchor || '', d.note || '', d.at ? new Date(d.at).toISOString() : '']);
     }
     return rows.map(r => r.map(esc).join(',')).join('\r\n');
   }
@@ -871,6 +910,9 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
     }
     if (typeof input.autoResume === 'boolean') {
       state.autoResume = input.autoResume;
+    }
+    if (typeof input.rotateStrategies === 'boolean') {
+      state.rotateStrategies = input.rotateStrategies;
     }
     save();
     return snapshot();

@@ -236,7 +236,10 @@
           <section class="auto-section">
             <h3>⚙️ Управление пайплайном</h3>
             <div class="auto-controls">
-              <div id="auto-presets" class="auto-presets"></div>
+              <div class="auto-presets-bar">
+                <div id="auto-presets" class="auto-presets"></div>
+                <label class="auto-check"><input id="auto-rotate" type="checkbox"><span>🔄 Авто-ротация всех 4 стратегий (каждые 2 цикла)</span></label>
+              </div>
               <label class="auto-label">
                 <span>Инструкция агенту (работает циклически до лимита):</span>
                 <textarea id="auto-goal" rows="6" maxlength="4000"></textarea>
@@ -249,18 +252,22 @@
                     <option value="gemini-cli">Gemini CLI</option>
                   </select>
                 </label>
+                <label>Модель (опц.)
+                  <input id="auto-model" type="text" placeholder="по умолчанию" maxlength="120">
+                </label>
                 <label>Циклов (0 = всю ночь)
                   <input id="auto-max-cycles" type="number" min="0" max="500" value="0">
                 </label>
-                <label>Пауза (сек)
-                  <input id="auto-pause" type="number" min="5" max="600" value="15">
-                </label>
-                <label>Таймаут (мин)
-                  <input id="auto-timeout" type="number" min="2" max="30" value="12">
+                <label>Пауза (сек) / Таймаут (мин)
+                  <div class="auto-pair">
+                    <input id="auto-pause" type="number" min="5" max="600" value="15" title="Пауза между циклами (сек)">
+                    <input id="auto-timeout" type="number" min="2" max="30" value="12" title="Таймаут цикла (мин)">
+                  </div>
                 </label>
               </div>
               <div class="auto-actions">
                 <button type="button" id="auto-start" class="primary">🚀 Запустить сейчас на всю ночь</button>
+                <button type="button" id="auto-one-cycle" title="Выполнить ровно 1 тестовый цикл и остановиться">⚡ 1 цикл</button>
                 <button type="button" id="auto-stop" class="auto-stop-btn">⏹ Остановить</button>
                 <button type="button" id="auto-clear">🗑 Очистить журнал</button>
                 <label class="auto-check"><input id="auto-resume" type="checkbox" checked><span>🔄 Автопродолжение после перезапуска</span></label>

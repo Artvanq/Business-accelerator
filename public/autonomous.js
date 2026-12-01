@@ -6,10 +6,12 @@ const statusBanner = $('#auto-status-banner');
 const statsBox = $('#auto-stats');
 const goalInput = $('#auto-goal');
 const providerSelect = $('#auto-provider');
+const modelInput = $('#auto-model');
 const maxCyclesInput = $('#auto-max-cycles');
 const pauseInput = $('#auto-pause');
 const timeoutInput = $('#auto-timeout');
 const startBtn = $('#auto-start');
+const oneCycleBtn = $('#auto-one-cycle');
 const stopBtn = $('#auto-stop');
 const verifyBtn = $('#auto-verify-live');
 const clearBtn = $('#auto-clear');
@@ -36,6 +38,7 @@ const copyNapBtn = $('#auto-copy-nap');
 const captchaBatchBtn = $('#auto-captcha-batch');
 const domainSearchInput = $('#auto-domain-search');
 const autoResumeInput = $('#auto-resume');
+const rotateInput = $('#auto-rotate');
 const errorBox = $('#auto-error');
 
 let currentFilter = 'all';
@@ -134,10 +137,16 @@ function renderDomains(state) {
     a.rel = 'noopener noreferrer';
     a.textContent = item.domain;
     top.append(a, statusBadge(item.status));
+    if (item.linkType) {
+      const lt = document.createElement('span');
+      lt.className = 'auto-pill ' + (item.linkType === 'dofollow' ? 'st-df' : 'st-nf');
+      lt.textContent = item.linkType;
+      top.append(lt);
+    }
 
     const note = document.createElement('div');
     note.className = 'auto-domain-note';
-    note.textContent = [item.note, item.at ? fmtTime(item.at) : ''].filter(Boolean).join(' · ');
+    note.textContent = [item.anchor ? `Анкор: "${item.anchor}"` : '', item.note, item.at ? fmtTime(item.at) : ''].filter(Boolean).join(' · ');
     left.append(top, note);
 
     const actions = document.createElement('div');
@@ -197,10 +206,12 @@ function render(state) {
   if (!initializedForm) {
     if (goalInput && state.goal) goalInput.value = state.goal;
     if (providerSelect && state.provider) providerSelect.value = state.provider;
+    if (modelInput) modelInput.value = state.model || '';
     if (maxCyclesInput) maxCyclesInput.value = String(state.maxCycles ?? 0);
     if (pauseInput) pauseInput.value = String(state.pauseSeconds ?? 15);
     if (timeoutInput) timeoutInput.value = String(state.cycleTimeoutMinutes ?? 12);
     if (autoResumeInput) autoResumeInput.checked = state.autoResume !== false;
+    if (rotateInput) rotateInput.checked = Boolean(state.rotateStrategies);
     initializedForm = true;
   }
 
@@ -221,6 +232,7 @@ function render(state) {
 
   const canStart = !state.running && state.cliReady;
   if (startBtn) startBtn.disabled = !canStart;
+  if (oneCycleBtn) oneCycleBtn.disabled = !canStart;
   if (topStartBtn) { topStartBtn.hidden = state.running; topStartBtn.disabled = !canStart; }
   if (stopBtn) stopBtn.disabled = !state.running || state.stopping;
   if (topStopBtn) { topStopBtn.hidden = !state.running; topStopBtn.disabled = state.stopping; }
@@ -430,15 +442,19 @@ async function refresh() {
   } catch {}
 }
 
-async function handleStart() {
+async function handleStart(singleCycle = false) {
   showError('');
   try {
     const state = await api('/start', 'POST', {
       goal: goalInput?.value || '',
       provider: providerSelect?.value || 'agy-cli',
-      maxCycles: Number(maxCyclesInput?.value || 0),
+      model: modelInput?.value?.trim() || '',
+      maxCycles: singleCycle ? undefined : Number(maxCyclesInput?.value || 0),
+      singleCycle,
       pauseSeconds: Number(pauseInput?.value || 15),
       cycleTimeoutMinutes: Number(timeoutInput?.value || 12),
+      autoResume: Boolean(autoResumeInput?.checked),
+      rotateStrategies: Boolean(rotateInput?.checked),
     });
     render(state);
   } catch (err) {
@@ -455,8 +471,9 @@ async function handleStop() {
   }
 }
 
-startBtn?.addEventListener('click', handleStart);
-topStartBtn?.addEventListener('click', handleStart);
+startBtn?.addEventListener('click', () => handleStart(false));
+oneCycleBtn?.addEventListener('click', () => handleStart(true));
+topStartBtn?.addEventListener('click', () => handleStart(false));
 stopBtn?.addEventListener('click', handleStop);
 topStopBtn?.addEventListener('click', handleStop);
 
@@ -541,14 +558,16 @@ function scheduleConfigSave() {
     void api('/config', 'POST', {
       goal: goalInput?.value || '',
       provider: providerSelect?.value || 'agy-cli',
+      model: modelInput?.value?.trim() || '',
       maxCycles: Number(maxCyclesInput?.value || 0),
       pauseSeconds: Number(pauseInput?.value || 15),
       cycleTimeoutMinutes: Number(timeoutInput?.value || 12),
       autoResume: Boolean(autoResumeInput?.checked),
+      rotateStrategies: Boolean(rotateInput?.checked),
     }).catch(() => {});
   }, 500);
 }
-for (const el of [goalInput, providerSelect, maxCyclesInput, pauseInput, timeoutInput, autoResumeInput]) {
+for (const el of [goalInput, providerSelect, modelInput, maxCyclesInput, pauseInput, timeoutInput, autoResumeInput, rotateInput]) {
   el?.addEventListener('change', scheduleConfigSave);
 }
 goalInput?.addEventListener('blur', scheduleConfigSave);

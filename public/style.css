@@ -1907,3 +1907,11 @@ dialog.as-page > form > h2:first-child { display: none; }
 .auto-preset-btn:hover, .auto-preset-btn.active { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #f8fafc; }
 .auto-sub-details { margin-top: 4px; }
 .auto-sub-details summary { cursor: pointer; font-size: 12px; color: #94a3b8; }
+
+
+/* Rotation bar, pair inputs & dofollow badges */
+.auto-presets-bar { display: flex; flex-direction: column; gap: 6px; }
+.auto-presets-bar .auto-check { margin-left: 0; }
+.auto-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.auto-pill.st-df { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+.auto-pill.st-nf { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
