@@ -887,6 +887,7 @@ const assets = new Map([
   ['/crm.js', ['crm.js', 'text/javascript; charset=utf-8']],
   ['/seo.js', ['seo.js', 'text/javascript; charset=utf-8']],
   ['/outreach.js', ['outreach.js', 'text/javascript; charset=utf-8']],
+  ['/autonomous.js', ['autonomous.js', 'text/javascript; charset=utf-8']],
   ['/kpis.js', ['kpis.js', 'text/javascript; charset=utf-8']],
   ['/seo-audit.js', ['seo-audit.js', 'text/javascript; charset=utf-8']],
   ['/processes.js', ['processes.js', 'text/javascript; charset=utf-8']],
