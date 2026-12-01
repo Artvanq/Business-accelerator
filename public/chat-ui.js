@@ -320,6 +320,35 @@ function renderPersonas() {
 
 async function runAction(act, btn) {
   const actionId = typeof act === 'string' ? act : act?.action;
+  if (actionId === 'start-autonomous') {
+    if (!act?.payload || act.done) return;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '🚀 Запускаю…';
+    }
+    try {
+      const res = await fetch('/api/autonomous/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ goal: act.payload.goal }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Не удалось запустить агента');
+      act.done = true;
+      if (btn) {
+        btn.textContent = '🟢 Запущен в фоне';
+        btn.classList.add('done');
+      }
+      if (typeof window.openAutonomousAgent === 'function') window.openAutonomousAgent(act.payload.goal);
+    } catch (err) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = act.buttonLabel || '🚀 Запустить агента сейчас';
+      }
+      alert(err.message);
+    }
+    return;
+  }
   if (actionId === 'create-task' || actionId === 'create-deal') {
     if (!act?.payload || act.done) return;
     const isTask = actionId === 'create-task';

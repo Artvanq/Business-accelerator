@@ -62,6 +62,7 @@ import { annotationKinds, annotationsStore } from './annotations.mjs';
 import { publicText } from './public-i18n.mjs';
 import { domainOf, fetchSerp, makeSnapshot, serpAnalysis, serpOvertakes, serpProviders, serpStore } from './serp-tracking.mjs';
 import { composeReportMessage, deliverReport, reportDue, reportScheduleStore, smtpConfig, smtpProfileName } from './report-schedule.mjs';
+import { autonomousRunner } from './autonomous-runner.mjs';
 
 const folder = process.env.BUSINESS_DATA_DIR
   ? pathToFileURL(resolve(process.env.BUSINESS_DATA_DIR) + sep)
@@ -73,6 +74,38 @@ const goals = goalStore(folder);
 const outreach = outreachStore(folder);
 const runOutreachChrome = outreachChrome(fileURLToPath(new URL('outreach-chrome/', folder)));
 let outreachBrowserBusy = false;
+const autonomous = autonomousRunner(folder, {
+  getBusiness: () => settings.list().find(item => item.name === 'Business profile')?.parameters ?? {},
+  getOutreach: () => outreach.list(),
+  recordSite: (item, status) => {
+    const targetPage = settings.list().find(s => s.name === 'Business profile')?.parameters?.website || outreach.discovery().targetPage || 'https://www.clean-riesa.de/';
+    const existing = outreach.list().find(p => p.domain === item.domain);
+    const notePrefix = status === 'live'
+      ? '[Авто-агент: LIVE] '
+      : status === 'submitted'
+        ? '[Авто-агент: отправлено] '
+        : status === 'captcha'
+          ? '[Авто-агент: нужна CAPTCHA/ручная проверка] '
+          : '[Авто-агент: пропуск] ';
+    try {
+      if (existing) {
+        if (status === 'live' && existing.stage !== 'live') {
+          outreach.update({ ...existing, stage: 'live', liveUrl: item.url || existing.url, notes: (notePrefix + (item.note || existing.notes || '')).trim().slice(0, 1000) }, existing.id, Date.now(), 'autonomous');
+        }
+        return;
+      }
+      outreach.update({
+        domain: item.domain,
+        url: item.url || ('https://' + item.domain),
+        liveUrl: status === 'live' ? (item.url || ('https://' + item.domain)) : '',
+        targetPage,
+        type: 'directory',
+        stage: status === 'live' ? 'live' : status === 'submitted' ? 'pitched' : 'prospect',
+        notes: (notePrefix + (item.note || '')).trim().slice(0, 1000),
+      }, undefined, Date.now(), 'autonomous');
+    } catch {}
+  },
+});
 const kpis = kpisStore(folder);
 const deals = dealsStore(folder);
 const finance = financeStore(folder);
@@ -380,8 +413,8 @@ async function dispatchOutreachBrowser(now = Date.now()) {
     return;
   }
   if (!config.browserEnabled) return;
-  const { captcha, next } = outreachQueue();
-  if (captcha || !next) return;
+  const { next } = outreachQueue();
+  if (!next) return;
   outreachBrowserBusy = true;
   try {
     const data = outreachBrowserData(next, config.browserSender ?? {});
@@ -1148,6 +1181,37 @@ const server = createServer(async (request, response) => {
       const interactive = request.url.endsWith('/open');
       nextOutreachMailCheck = Date.now() + (interactive ? 60_000 : 5 * 60_000);
       return json(response, 200, await checkOutreachWebmail(provider, interactive));
+    }
+    if (request.url === '/api/autonomous' && request.method === 'GET') {
+      return json(response, 200, autonomous.snapshot());
+    }
+    if (request.url === '/api/autonomous/start' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, autonomous.start(input));
+    }
+    if (request.url === '/api/autonomous/stop' && request.method === 'POST') {
+      return json(response, 200, autonomous.stop());
+    }
+    if (request.url === '/api/autonomous/clear' && request.method === 'POST') {
+      return json(response, 200, autonomous.clearHistory());
+    }
+    if (request.url === '/api/autonomous/enqueue' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, autonomous.enqueueUrls(input.urls || ''));
+    }
+    if (request.url === '/api/autonomous/domain' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, autonomous.updateDomain(input.domain, input.action));
+    }
+    if (request.url === '/api/autonomous/verify-live' && request.method === 'POST') {
+      return json(response, 200, await autonomous.verifyLiveLinks());
+    }
+    if (request.url === '/api/autonomous/export.csv' && request.method === 'GET') {
+      response.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="backlinks-report.csv"',
+      });
+      return response.end('\uFEFF' + autonomous.exportCsv());
     }
     if (request.url === '/api/outreach/discovery/run' && request.method === 'POST') {
       return json(response, 200, await discoverOutreach());

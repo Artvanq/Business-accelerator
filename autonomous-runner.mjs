@@ -1,0 +1,650 @@
+import { spawn } from 'node:child_process';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { cliProviders, detectCliProvider } from './ai-cli.mjs';
+
+const DEFAULT_GOAL = [
+  'ПОЛНЫЙ АВТОМАТ: создавай качественные немецкие бэклинки для https://www.clean-riesa.de/ (TF Clean, Riesa, Sachsen — Gebäudereinigung, Wohnungsreinigung, Fensterreinigung, Entrümpelung, Renovierung, Malerarbeiten; тел. 03525 7790796; email info@clean-riesa.de).',
+  'В каждом цикле:',
+  '1. Если есть URL в PRIORITY QUEUE — сначала обработай их. Иначе найди 2–3 НОВЫХ немецких каталога (Branchenbuch, Webkatalog, Firmenverzeichnis, локальные порталы Riesa/Meißen/Sachsen, профильные порталы DE), которых ещё нет в списке обработанных.',
+  '2. Открой каждый сайт через chrome-devtools MCP, найди форму добавления фирмы/ссылки, заполни уникальным описанием на немецком (с корректными NAP-данными TF Clean и ссылкой https://www.clean-riesa.de/) и отправь.',
+  '3. Если на сайте CAPTCHA, платный тариф, SMS-подтверждение или обязательный логин — НЕ обходи CAPTCHA и НЕ останавливайся: сразу занеси сайт в "captcha" и переходи к следующему.',
+  '4. Если после отправки сразу появилась публичная страница со ссылкой на clean-riesa.de — укажи её в "live" (с точным liveUrl).',
+  '5. В конце ответа ОБЯЗАТЕЛЬНО выведи блок ```runner-json```.',
+].join('\n');
+
+const SEED_GERMAN_DIRECTORIES = [
+  'https://www.branchenbuchdeutschland.de/',
+  'https://www.webwiki.de/info/website-eintragen.html',
+  'https://www.firmenwissen.de/',
+  'https://www.hotfrog.de/',
+  'https://www.cylex.de/',
+  'https://www.stadtbranchenbuch.com/',
+  'https://www.marktplatz-mittelstand.de/',
+  'https://www.kennstdueinen.de/',
+  'https://www.golocal.de/',
+  'https://www.meinestadt.de/',
+  'https://www.11880.com/',
+  'https://www.gelbeseiten.de/',
+  'https://www.dasoertliche.de/',
+  'https://www.yelp.de/',
+  'https://www.dialo.de/',
+  'https://www.branchen-info.net/',
+  'https://www.deutschebiz.de/',
+  'https://www.goyellow.de/',
+  'https://www.klicktel.de/',
+  'https://www.oeffnungszeitenbuch.de/',
+];
+
+function cleanOutput(str) {
+  return String(str || '')
+    .replace(/\x1B\[[0-?]*[ -/]*[@-~]/g, '')
+    .replace(/\r\n/g, '\n')
+    .trim();
+}
+
+function parseUrlSafe(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().replace(/[),.;]+$/, '');
+  if (!trimmed) return '';
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : ('https://' + trimmed);
+  try {
+    const u = new URL(withProto);
+    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return '';
+    return u.href;
+  } catch {
+    return '';
+  }
+}
+
+function domainOfUrl(href) {
+  try {
+    return new URL(href).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+function extractStructuredReport(text) {
+  const result = { live: [], submitted: [], captcha: [], failed: [], summary: '' };
+  const raw = String(text || '');
+  const jsonMatch = raw.match(/```runner-json\s*([\s\S]*?)```/i);
+  if (jsonMatch) {
+    try {
+      const parsed = JSON.parse(jsonMatch[1].trim());
+      const norm = arr => (Array.isArray(arr) ? arr : [])
+        .map(item => {
+          if (typeof item === 'string') {
+            const url = parseUrlSafe(item);
+            return url ? { url, domain: domainOfUrl(url), note: '' } : null;
+          }
+          if (item && typeof item === 'object') {
+            const url = parseUrlSafe(item.liveUrl || item.url || '');
+            const domain = (typeof item.domain === 'string' && item.domain.trim())
+              ? item.domain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '')
+              : domainOfUrl(url);
+            if (!domain) return null;
+            return {
+              url: url || ('https://' + domain),
+              domain,
+              note: typeof item.note === 'string' ? item.note.trim().slice(0, 300) : '',
+            };
+          }
+          return null;
+        })
+        .filter(Boolean);
+      result.live = norm(parsed.live);
+      result.submitted = norm(parsed.submitted);
+      result.captcha = norm(parsed.captcha);
+      result.failed = norm(parsed.failed);
+      if (typeof parsed.summary === 'string') result.summary = parsed.summary.trim().slice(0, 1200);
+      return result;
+    } catch {}
+  }
+  result.summary = raw.slice(-1200).trim();
+  return result;
+}
+
+function isLimitError(text) {
+  const low = String(text || '').toLowerCase();
+  return low.includes('quota') || low.includes('rate limit') || low.includes('limit reached') ||
+    low.includes('resource_exhausted') || low.includes('429') || low.includes('лимит подписки') ||
+    low.includes('insufficient_quota');
+}
+
+function isTransient503(text) {
+  const low = String(text || '').toLowerCase();
+  return low.includes('status 503') || low.includes('http 503') || low.includes('unavailable') || low.includes('overloaded');
+}
+
+export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite }) {
+  const file = fileURLToPath(new URL('autonomous-runner.json', folder));
+  const temp = file + '.tmp';
+
+  let state = {
+    running: false,
+    stopping: false,
+    verifyingLive: false,
+    goal: DEFAULT_GOAL,
+    provider: 'agy-cli',
+    model: '',
+    maxCycles: 0,
+    pauseSeconds: 15,
+    cycleTimeoutMinutes: 12,
+    startedAt: 0,
+    stoppedAt: 0,
+    stopReason: '',
+    cyclesDone: 0,
+    currentCycle: null,
+    priorityQueue: [...SEED_GERMAN_DIRECTORIES],
+    processedDomains: [], // [{ domain, url, status: 'live'|'submitted'|'captcha'|'failed', note, at, verifiedAt }]
+    history: [],
+  };
+
+  try {
+    const loaded = JSON.parse(readFileSync(file, 'utf8'));
+    state = {
+      ...state,
+      ...loaded,
+      running: false,
+      stopping: false,
+      verifyingLive: false,
+      currentCycle: null,
+      priorityQueue: Array.isArray(loaded.priorityQueue) ? loaded.priorityQueue : [...SEED_GERMAN_DIRECTORIES],
+      processedDomains: Array.isArray(loaded.processedDomains) ? loaded.processedDomains : [],
+      history: Array.isArray(loaded.history) ? loaded.history : [],
+    };
+    if (loaded.running) {
+      state.stopReason = 'Сервер был перезапущен во время работы';
+      state.stoppedAt = Date.now();
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+
+  let activeChild = null;
+  let cooldownTimer = null;
+
+  function computeStats() {
+    const stats = { live: 0, submitted: 0, captcha: 0, failed: 0 };
+    for (const d of state.processedDomains) {
+      if (d.status === 'live') stats.live++;
+      else if (d.status === 'submitted') stats.submitted++;
+      else if (d.status === 'captcha') stats.captcha++;
+      else stats.failed++;
+    }
+    return stats;
+  }
+
+  function save() {
+    const toWrite = {
+      ...state,
+      history: state.history.slice(0, 80),
+      processedDomains: state.processedDomains.slice(-500),
+      priorityQueue: state.priorityQueue.slice(0, 300),
+    };
+    writeFileSync(temp, JSON.stringify(toWrite, null, 2));
+    renameSync(temp, file);
+  }
+
+  function snapshot() {
+    const agy = detectCliProvider('agy-cli');
+    return {
+      ...state,
+      stats: computeStats(),
+      cliReady: agy.installed,
+      cliLabel: cliProviders[state.provider]?.label || state.provider,
+      uptimeMs: state.running && state.startedAt ? Date.now() - state.startedAt : 0,
+    };
+  }
+
+  function buildCyclePrompt(cycleNumber) {
+    const business = getBusiness?.() || {};
+    const existingOutreach = (getOutreach?.() || []).map(item => item.domain).filter(Boolean);
+    const seenDomains = new Set([
+      ...existingOutreach,
+      ...state.processedDomains.map(i => i.domain),
+    ]);
+
+    // Pick up to 3 unprocessed URLs from priorityQueue
+    const batch = [];
+    for (const url of state.priorityQueue) {
+      const dom = domainOfUrl(url);
+      if (dom && !seenDomains.has(dom)) {
+        batch.push(url);
+        if (batch.length >= 3) break;
+      }
+    }
+
+    const recentSummary = state.history.slice(0, 5).map(h =>
+      `Цикл #${h.number} (${h.status}): ${h.summary || h.error || 'нет сводки'}`
+    ).join('\n');
+
+    return [
+      `AUTONOMOUS OVERNIGHT BACKLINK AGENT — CYCLE #${cycleNumber}`,
+      '',
+      'USER GOAL:',
+      state.goal,
+      '',
+      'BUSINESS PROFILE (NAP):',
+      JSON.stringify({
+        company: business.company || 'TF Clean (Clean Riesa)',
+        website: business.website || 'https://www.clean-riesa.de/',
+        industry: business.industry || 'Gebäudereinigung, Entrümpelung, Renovierung',
+        country: business.country || 'DE',
+        language: business.language || 'de',
+        summary: business.summary || 'Reinigungsfirma in Riesa (Sachsen): Gebäudereinigung, Wohnungs- und Fensterreinigung, Entrümpelung, Renovierung und Malerarbeiten. Telefon: 03525 7790796, E-Mail: info@clean-riesa.de.',
+      }),
+      '',
+      batch.length
+        ? `PRIORITY QUEUE FOR THIS CYCLE (process these first):\n${batch.map((u, i) => `${i + 1}. ${u}`).join('\n')}`
+        : 'PRIORITY QUEUE IS EMPTY: Search the web for 3 NEW German business directories / Branchenbücher / Webkataloge / Sachsen local portals.',
+      '',
+      `ALREADY PROCESSED DOMAINS (${seenDomains.size} — DO NOT REPEAT):`,
+      [...seenDomains].slice(-150).join(', ') || '(none yet)',
+      '',
+      recentSummary ? `RECENT CYCLES:\n${recentSummary}\n` : '',
+      'EXECUTION RULES:',
+      '- Act IMMEDIATELY right now in FULL AUTO mode. Do NOT suggest schedules, do NOT ask questions.',
+      '- Use chrome-devtools MCP tools directly to open pages, inspect forms, fill fields, and submit.',
+      '- NEVER bypass CAPTCHAs, proof-of-work, or paywalls. If a site requires CAPTCHA, login, SMS, or payment, record it in "captcha" and immediately move to the next site.',
+      '- Process 2 to 3 sites in this cycle, then finish cleanly with ONE fenced ```runner-json``` block:',
+      '```runner-json',
+      '{"live":[{"domain":"example.de","url":"https://example.de/firm/tf-clean","note":"Ссылка опубликована и видна на странице"}],"submitted":[{"domain":"dir.de","url":"https://dir.de/submit","note":"Форма отправлена на модерацию"}],"captcha":[{"domain":"cap.de","url":"https://cap.de/eintragen","note":"reCAPTCHA / требует ручного входа"}],"failed":[{"domain":"paid.de","url":"https://paid.de","note":"Только платно / сайт не работает"}],"summary":"Краткий отчёт на русском за цикл"}',
+      '```',
+    ].join('\n');
+  }
+
+  function runSingleCycle(cycleNumber) {
+    const providerId = cliProviders[state.provider] ? state.provider : 'agy-cli';
+    const meta = cliProviders[providerId];
+    const { installed, path } = detectCliProvider(providerId);
+    if (!installed) {
+      return Promise.reject(new Error(`${meta.label} не найден в PATH`));
+    }
+    const modelToUse = (state.model && /^[a-zA-Z0-9_.:-]{1,120}$/.test(state.model))
+      ? state.model
+      : meta.defaultModel;
+    const prompt = buildCyclePrompt(cycleNumber);
+    const timeoutMs = Math.max(2, Math.min(30, Number(state.cycleTimeoutMinutes) || 12)) * 60_000;
+
+    let args;
+    let stdinText = null;
+    if (providerId === 'agy-cli') {
+      args = [
+        '--output-format', 'text',
+        '--disable-slash-commands',
+        '--dangerously-skip-permissions',
+        '--model', modelToUse,
+        '-p', prompt.length > 26000 ? prompt.slice(0, 26000) : prompt,
+      ];
+    } else if (providerId === 'claude-cli') {
+      args = ['-p', '--output-format', 'text', '--no-session-persistence'];
+      if (state.model) args.push('--model', state.model);
+      stdinText = prompt;
+    } else {
+      args = ['--skip-trust', '-o', 'text', '-p', 'Execute autonomous cycle'];
+      if (state.model) args.push('-m', state.model);
+      stdinText = prompt;
+    }
+
+    return new Promise((resolve, reject) => {
+      const child = spawn(path, args, {
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+        shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(path),
+        env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+      });
+      activeChild = child;
+
+      let stdout = '';
+      let stderr = '';
+      let settled = false;
+      const maxBytes = 512_000;
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try { child.kill('SIGTERM'); } catch {}
+        setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, 2000).unref();
+        reject(new Error(`Цикл превысил таймаут (${Math.round(timeoutMs / 60000)} мин)`));
+      }, timeoutMs);
+
+      const updateTail = () => {
+        const text = cleanOutput(stdout.slice(-2000) || stderr.slice(-800));
+        if (state.currentCycle) state.currentCycle.liveTail = text.slice(-1000);
+      };
+
+      child.stdout.on('data', chunk => {
+        if (stdout.length < maxBytes) stdout += chunk.toString('utf8');
+        updateTail();
+      });
+      child.stderr.on('data', chunk => {
+        if (stderr.length < maxBytes) stderr += chunk.toString('utf8');
+        updateTail();
+      });
+      child.on('error', err => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (activeChild === child) activeChild = null;
+        reject(err);
+      });
+      child.on('close', code => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (activeChild === child) activeChild = null;
+        resolve({ code, stdout: cleanOutput(stdout), stderr: cleanOutput(stderr) });
+      });
+
+      if (stdinText !== null && child.stdin) {
+        try { child.stdin.write(stdinText); child.stdin.end(); } catch {}
+      } else if (child.stdin) {
+        try { child.stdin.end(); } catch {}
+      }
+    });
+  }
+
+  function recordProcessed(items, status, now) {
+    const byDomain = new Map(state.processedDomains.map(d => [d.domain, d]));
+    const handledDomains = new Set();
+    for (const item of items) {
+      handledDomains.add(item.domain);
+      byDomain.set(item.domain, { ...item, status, at: now });
+      try { recordSite?.(item, status); } catch {}
+    }
+    state.processedDomains = [...byDomain.values()];
+    if (handledDomains.size) {
+      state.priorityQueue = state.priorityQueue.filter(u => !handledDomains.has(domainOfUrl(u)));
+    }
+  }
+
+  async function runLoop() {
+    let consecutiveErrors = 0;
+    try {
+      while (state.running && !state.stopping) {
+        if (state.maxCycles > 0 && state.cyclesDone >= state.maxCycles) {
+          state.stopReason = `Выполнено заданное число циклов (${state.maxCycles})`;
+          break;
+        }
+        const cycleNumber = state.cyclesDone + 1;
+        const startedAt = Date.now();
+        state.currentCycle = { number: cycleNumber, startedAt, liveTail: 'Запуск агента и Chrome MCP…' };
+        save();
+
+        try {
+          const { code, stdout, stderr } = await runSingleCycle(cycleNumber);
+          const finishedAt = Date.now();
+          const combined = [stderr, stdout].filter(Boolean).join('\n');
+
+          if (state.stopping) {
+            state.history.unshift({
+              number: cycleNumber, startedAt, finishedAt, status: 'stopped',
+              summary: 'Остановлено пользователем', live: [], submitted: [], captcha: [], failed: [],
+            });
+            break;
+          }
+
+          if (code !== 0 && isLimitError(combined)) {
+            state.stopReason = 'Достигнут лимит подписки / квота (rate limit / quota)';
+            state.history.unshift({
+              number: cycleNumber, startedAt, finishedAt, status: 'limit',
+              summary: state.stopReason, error: combined.slice(-400), live: [], submitted: [], captcha: [], failed: [],
+            });
+            break;
+          }
+
+          if (code !== 0 || !stdout) {
+            consecutiveErrors++;
+            const errMsg = combined.slice(-300) || `CLI завершился с кодом ${code}`;
+            state.history.unshift({
+              number: cycleNumber, startedAt, finishedAt, status: 'error',
+              summary: '', error: errMsg, live: [], submitted: [], captcha: [], failed: [],
+            });
+            save();
+            if (isTransient503(combined)) {
+              await sleepCancellable(60_000);
+              continue;
+            }
+            if (consecutiveErrors >= 5) {
+              state.stopReason = 'Остановлено после 5 ошибок подряд: ' + errMsg.slice(0, 140);
+              break;
+            }
+          } else {
+            consecutiveErrors = 0;
+            const parsed = extractStructuredReport(stdout);
+            state.cyclesDone = cycleNumber;
+            recordProcessed(parsed.live, 'live', finishedAt);
+            recordProcessed(parsed.submitted, 'submitted', finishedAt);
+            recordProcessed(parsed.captcha, 'captcha', finishedAt);
+            recordProcessed(parsed.failed, 'failed', finishedAt);
+            state.history.unshift({
+              number: cycleNumber,
+              startedAt,
+              finishedAt,
+              status: 'ok',
+              summary: parsed.summary || stdout.slice(-800),
+              live: parsed.live,
+              submitted: parsed.submitted,
+              captcha: parsed.captcha,
+              failed: parsed.failed,
+            });
+          }
+        } catch (err) {
+          const finishedAt = Date.now();
+          const msg = err?.message || String(err);
+          if (state.stopping) {
+            state.history.unshift({
+              number: cycleNumber, startedAt, finishedAt, status: 'stopped',
+              summary: 'Остановлено пользователем', live: [], submitted: [], captcha: [], failed: [],
+            });
+            break;
+          }
+          if (isLimitError(msg)) {
+            state.stopReason = 'Достигнут лимит подписки / квота';
+            state.history.unshift({
+              number: cycleNumber, startedAt, finishedAt, status: 'limit',
+              summary: state.stopReason, error: msg, live: [], submitted: [], captcha: [], failed: [],
+            });
+            break;
+          }
+          consecutiveErrors++;
+          state.history.unshift({
+            number: cycleNumber, startedAt, finishedAt, status: 'error',
+            summary: '', error: msg, live: [], submitted: [], captcha: [], failed: [],
+          });
+          if (consecutiveErrors >= 5) {
+            state.stopReason = 'Остановлено после 5 ошибок подряд: ' + msg.slice(0, 140);
+            break;
+          }
+        } finally {
+          state.currentCycle = null;
+          save();
+        }
+
+        if (!state.running || state.stopping) break;
+        const pauseMs = Math.max(5, Math.min(600, Number(state.pauseSeconds) || 15)) * 1000;
+        await sleepCancellable(pauseMs);
+      }
+    } finally {
+      state.running = false;
+      state.stopping = false;
+      state.currentCycle = null;
+      state.stoppedAt = Date.now();
+      if (!state.stopReason) state.stopReason = 'Остановлено';
+      save();
+    }
+  }
+
+  function sleepCancellable(ms) {
+    return new Promise(resolve => {
+      cooldownTimer = setTimeout(() => {
+        cooldownTimer = null;
+        resolve();
+      }, ms);
+    });
+  }
+
+  function start(input = {}) {
+    if (state.running) return snapshot();
+    if (typeof input.goal === 'string' && input.goal.trim()) {
+      state.goal = input.goal.trim().slice(0, 4000);
+    }
+    if (typeof input.provider === 'string' && cliProviders[input.provider]) {
+      state.provider = input.provider;
+    }
+    if (typeof input.model === 'string') {
+      state.model = input.model.trim().slice(0, 120);
+    }
+    if (input.maxCycles !== undefined) {
+      const n = Number(input.maxCycles);
+      if (Number.isInteger(n) && n >= 0 && n <= 500) state.maxCycles = n;
+    }
+    if (input.pauseSeconds !== undefined) {
+      const n = Number(input.pauseSeconds);
+      if (Number.isInteger(n) && n >= 5 && n <= 600) state.pauseSeconds = n;
+    }
+    if (input.cycleTimeoutMinutes !== undefined) {
+      const n = Number(input.cycleTimeoutMinutes);
+      if (Number.isInteger(n) && n >= 2 && n <= 30) state.cycleTimeoutMinutes = n;
+    }
+    const { installed } = detectCliProvider(state.provider);
+    if (!installed) throw new Error(`${cliProviders[state.provider]?.label || state.provider} не установлен на этом ПК`);
+
+    state.running = true;
+    state.stopping = false;
+    state.startedAt = Date.now();
+    state.stoppedAt = 0;
+    state.stopReason = '';
+    save();
+    void runLoop();
+    return snapshot();
+  }
+
+  function stop() {
+    if (!state.running) return snapshot();
+    state.stopping = true;
+    state.stopReason = 'Остановлено пользователем';
+    if (cooldownTimer) {
+      clearTimeout(cooldownTimer);
+      cooldownTimer = null;
+    }
+    if (activeChild) {
+      try { activeChild.kill('SIGTERM'); } catch {}
+      setTimeout(() => { try { activeChild?.kill('SIGKILL'); } catch {} }, 1500).unref();
+    }
+    save();
+    return snapshot();
+  }
+
+  function clearHistory() {
+    state.history = [];
+    if (!state.running) {
+      state.cyclesDone = 0;
+      state.stopReason = '';
+    }
+    save();
+    return snapshot();
+  }
+
+  function enqueueUrls(rawText) {
+    const lines = String(rawText || '').split(/[\r\n,;]+/).map(parseUrlSafe).filter(Boolean);
+    const existing = new Set(state.priorityQueue.map(domainOfUrl));
+    let added = 0;
+    for (const url of lines) {
+      const dom = domainOfUrl(url);
+      if (!dom || existing.has(dom)) continue;
+      state.priorityQueue.unshift(url);
+      existing.add(dom);
+      added++;
+    }
+    save();
+    return { added, state: snapshot() };
+  }
+
+  function updateDomain(domain, action) {
+    const clean = String(domain || '').trim().toLowerCase();
+    const idx = state.processedDomains.findIndex(d => d.domain === clean);
+    if (idx === -1) return snapshot();
+    const item = state.processedDomains[idx];
+    if (action === 'live') {
+      item.status = 'live';
+      item.verifiedAt = Date.now();
+      item.note = (item.note ? item.note + ' · ' : '') + 'Отмечено LIVE';
+      try { recordSite?.(item, 'live'); } catch {}
+    } else if (action === 'retry') {
+      state.processedDomains.splice(idx, 1);
+      if (item.url && !state.priorityQueue.includes(item.url)) {
+        state.priorityQueue.unshift(item.url);
+      }
+    } else if (action === 'delete') {
+      state.processedDomains.splice(idx, 1);
+    }
+    save();
+    return snapshot();
+  }
+
+  async function verifyLiveLinks() {
+    if (state.verifyingLive) return snapshot();
+    const targetWebsite = getBusiness?.()?.website || 'https://www.clean-riesa.de/';
+    const targetDomain = domainOfUrl(targetWebsite) || 'clean-riesa.de';
+    const candidates = state.processedDomains.filter(d => ['submitted', 'live'].includes(d.status) && d.url);
+    state.verifyingLive = true;
+    save();
+    let foundLive = 0;
+    try {
+      for (const item of candidates.slice(0, 30)) {
+        try {
+          const res = await fetch(item.url, {
+            method: 'GET',
+            redirect: 'follow',
+            signal: AbortSignal.timeout(10_000),
+            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BusinessOS-LinkCheck/1.0)' },
+          });
+          if (!res.ok) continue;
+          const html = (await res.text()).toLowerCase();
+          if (html.includes(targetDomain)) {
+            item.status = 'live';
+            item.verifiedAt = Date.now();
+            foundLive++;
+            try { recordSite?.(item, 'live'); } catch {}
+          }
+        } catch {}
+      }
+      state.history.unshift({
+        number: state.cyclesDone,
+        startedAt: Date.now(),
+        finishedAt: Date.now(),
+        status: 'ok',
+        summary: `Проверка LIVE завершена: проверено ${Math.min(candidates.length, 30)} ссылок, подтверждено LIVE: ${foundLive}.`,
+        live: [], submitted: [], captcha: [], failed: [],
+      });
+    } finally {
+      state.verifyingLive = false;
+      save();
+    }
+    return snapshot();
+  }
+
+  function exportCsv() {
+    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const rows = [['Domain', 'URL', 'Status', 'Note', 'Updated']];
+    for (const d of state.processedDomains) {
+      rows.push([d.domain, d.url, d.status, d.note || '', d.at ? new Date(d.at).toISOString() : '']);
+    }
+    return rows.map(r => r.map(esc).join(',')).join('\r\n');
+  }
+
+  return {
+    snapshot,
+    start,
+    stop,
+    clearHistory,
+    enqueueUrls,
+    updateDomain,
+    verifyLiveLinks,
+    exportCsv,
+    defaultGoal: DEFAULT_GOAL,
+  };
+}

@@ -354,7 +354,17 @@ function extractAgentActions(rawReply, lang, defaultCurrency = 'USD') {
       const items = Array.isArray(json) ? json : [json];
       for (const item of items) {
         if (!item || typeof item !== 'object') continue;
-        if (item.type === 'create-task' && typeof item.title === 'string' && item.title.trim()) {
+        if (item.type === 'start-autonomous' && typeof item.goal === 'string' && item.goal.trim()) {
+          const goal = item.goal.trim().slice(0, 4000);
+          parsed.push({
+            id: 'agent-auto-' + parsed.length,
+            action: 'start-autonomous',
+            title: lang === 'en' ? 'Autonomous 24/7 Agent' : lang === 'de' ? 'Autonomer 24/7-Agent' : 'Автономный агент (прямо сейчас)',
+            description: goal.slice(0, 140),
+            buttonLabel: lang === 'en' ? '🚀 Start overnight agent now' : lang === 'de' ? '🚀 Agent jetzt starten' : '🚀 Запустить агента сейчас',
+            payload: { goal },
+          });
+        } else if (item.type === 'create-task' && typeof item.title === 'string' && item.title.trim()) {
           const title = item.title.trim().slice(0, 160);
           const area = VALID_TASK_AREAS.has(item.area) ? item.area : 'ops';
           const repeat = [0, 1, 7, 30].includes(Number(item.repeat)) ? Number(item.repeat) : 0;
@@ -417,8 +427,10 @@ export async function chatWithBusiness(settings, input, context) {
   const systemPrompt = [
     persona.prompt,
     `Always respond in ${langLabel}. Keep answers structured, concise, and practical.`,
-    'If the user asks to create a task or CRM deal, OR if proposing 1-3 concrete tasks/deals adds clear value, append ONE fenced ```action-json``` block at the very end with a JSON array of objects:',
-    '- Task: {"type":"create-task","title":"...","area":"social|seo|research|strategy|deals|ops","repeat":0,"due":"YYYY-MM-DDTHH:MM","notes":"..."}',
+    'If the user asks you to work autonomously / overnight / continuously (e.g. creating backlinks, submitting to directories, running until limits), DO NOT tell them to type /goal and DO NOT schedule future tasks for tomorrow 9:00. Instead emit a start-autonomous action in the ```action-json``` block:',
+    '- Autonomous runner (starts immediately in background): {"type":"start-autonomous","goal":"detailed autonomous goal"}',
+    'If the user explicitly asks to create a task or CRM deal, append ONE fenced ```action-json``` block at the very end with a JSON array of objects:',
+    '- Task: {"type":"create-task","title":"...","area":"social|seo|research|strategy|deals|ops","repeat":0,"notes":"..."} (only include "due" if the user explicitly asked for a future date/time)',
     `- Deal: {"type":"create-deal","title":"...","client":"...","stage":"lead|qualified|proposal|negotiation","amount":1500,"currency":"${defaultCurrency}","notes":"..."}`,
     'Keep normal explanation outside the ```action-json``` block. Never claim a task/deal is already created — say the user can confirm it with the button below.',
     'Live business context JSON:',
