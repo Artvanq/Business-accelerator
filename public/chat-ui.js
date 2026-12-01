@@ -7,6 +7,9 @@ const stream = $('#chat-stream');
 const form = $('#chat-form');
 const input = $('#chat-input');
 const sendBtn = $('#chat-send');
+const attachBtn = $('#chat-attach');
+const fileInput = $('#chat-file');
+const attachmentsBox = $('#chat-attachments');
 const personaSelect = $('#chat-persona-select');
 const personaIco = $('#chat-persona-ico');
 const providerSelect = $('#chat-provider-select');
@@ -23,6 +26,64 @@ let currentPersona = localStorage.getItem(STORAGE_PERSONA) || 'advisor';
 let currentProvider = localStorage.getItem(STORAGE_PROVIDER) || '';
 let histories = loadHistories();
 let sending = false;
+let pendingImages = []; // [{ name, dataUrl }]
+
+function renderPendingImages() {
+  if (!attachmentsBox) return;
+  attachmentsBox.replaceChildren();
+  attachmentsBox.hidden = pendingImages.length === 0;
+  pendingImages.forEach((img, idx) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-attach-thumb';
+    const el = document.createElement('img');
+    el.src = img.dataUrl;
+    el.alt = img.name || 'image';
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'chat-attach-rm';
+    rm.textContent = '×';
+    rm.title = 'Удалить';
+    rm.addEventListener('click', () => {
+      pendingImages.splice(idx, 1);
+      renderPendingImages();
+    });
+    wrap.append(el, rm);
+    attachmentsBox.append(wrap);
+  });
+}
+
+function readImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+      reject(new Error('Поддерживаются только PNG, JPG, WEBP, GIF'));
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      reject(new Error('Файл слишком большой (макс. 6 МБ)'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name || 'screenshot.png', dataUrl: String(reader.result || '') });
+    reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addImageFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+  if (!files.length) return;
+  for (const file of files) {
+    if (pendingImages.length >= 4) break;
+    try {
+      const item = await readImageFile(file);
+      if (item.dataUrl) pendingImages.push(item);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+  renderPendingImages();
+  input?.focus();
+}
 
 const CHAT_TEXT = {
   uk: {
@@ -421,13 +482,35 @@ function renderWelcome() {
   stream.append(box);
 }
 
-function appendUserMessage(text) {
+function appendUserMessage(text, images = []) {
   stream.querySelector('.chat-welcome')?.remove();
   const row = document.createElement('div');
   row.className = 'chat-msg user';
   const bubble = document.createElement('div');
   bubble.className = 'chat-bubble user';
-  bubble.innerHTML = formatText(text);
+  if (Array.isArray(images) && images.length) {
+    const grid = document.createElement('div');
+    grid.className = 'chat-msg-images';
+    for (const img of images) {
+      const src = typeof img === 'string' ? img : (img?.url || img?.dataUrl);
+      if (!src) continue;
+      const a = document.createElement('a');
+      a.href = src;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const el = document.createElement('img');
+      el.src = src;
+      el.alt = img?.name || 'image';
+      a.append(el);
+      grid.append(a);
+    }
+    bubble.append(grid);
+  }
+  if (text) {
+    const txt = document.createElement('div');
+    txt.innerHTML = formatText(text);
+    bubble.append(txt);
+  }
   row.append(bubble);
   stream.append(row);
   stream.scrollTop = stream.scrollHeight;
@@ -528,7 +611,7 @@ function renderHistoryForPersona() {
     return;
   }
   for (const item of list) {
-    if (item.role === 'user') appendUserMessage(item.content);
+    if (item.role === 'user') appendUserMessage(item.content, item.images);
     else appendAssistantMessage(item.payload || { persona: currentPersona, reply: item.content });
   }
 }
@@ -541,9 +624,12 @@ function resizeTextarea() {
 
 async function sendMessage(text) {
   const msg = String(text || '').trim();
-  if (!msg || sending) return;
+  const attached = pendingImages.slice(0, 4);
+  if ((!msg && !attached.length) || sending) return;
   sending = true;
   if (sendBtn) sendBtn.disabled = true;
+  pendingImages = [];
+  renderPendingImages();
   if (input) {
     input.value = '';
     resizeTextarea();
@@ -553,8 +639,9 @@ async function sendMessage(text) {
   const list = getPersonaHistory(personaAtSend);
   const apiHistory = list.slice(-8).map(m => ({ role: m.role, content: m.content }));
 
-  appendUserMessage(msg);
-  list.push({ role: 'user', content: msg });
+  appendUserMessage(msg, attached);
+  const userEntry = { role: 'user', content: msg || '📷 [Изображение]', images: [] };
+  list.push(userEntry);
   saveHistories();
 
   const thinking = document.createElement('div');
@@ -570,6 +657,7 @@ async function sendMessage(text) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message: msg,
+        images: attached,
         persona: personaAtSend,
         provider: currentProvider || undefined,
         lang: lang(),
@@ -579,6 +667,9 @@ async function sendMessage(text) {
     const data = await res.json();
     thinking.remove();
     if (!res.ok) throw new Error(data.error || 'Chat request failed');
+    if (Array.isArray(data.uploadedImages) && data.uploadedImages.length) {
+      userEntry.images = data.uploadedImages;
+    }
     if (Array.isArray(data.providers)) {
       providers = data.providers;
       renderProviders();
@@ -662,6 +753,36 @@ input?.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     void sendMessage(input.value);
+  }
+});
+
+attachBtn?.addEventListener('click', () => fileInput?.click());
+fileInput?.addEventListener('change', () => {
+  if (fileInput.files?.length) void addImageFiles(fileInput.files);
+  fileInput.value = '';
+});
+input?.addEventListener('paste', e => {
+  const items = Array.from(e.clipboardData?.items || []);
+  const imgFiles = items.filter(it => it.type?.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+  if (imgFiles.length) {
+    e.preventDefault();
+    void addImageFiles(imgFiles);
+  }
+});
+dock?.addEventListener('dragover', e => {
+  if (e.dataTransfer?.types?.includes('Files')) {
+    e.preventDefault();
+    dock.classList.add('drag-over');
+  }
+});
+dock?.addEventListener('dragleave', e => {
+  if (!dock.contains(e.relatedTarget)) dock.classList.remove('drag-over');
+});
+dock?.addEventListener('drop', e => {
+  dock.classList.remove('drag-over');
+  if (e.dataTransfer?.files?.length) {
+    e.preventDefault();
+    void addImageFiles(e.dataTransfer.files);
   }
 });
 

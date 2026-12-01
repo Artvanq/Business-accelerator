@@ -1,5 +1,46 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { aiProviders, listAiProviders, readAiPreferences, readProviderConfig, resolveProviderOrder } from './ai-draft.mjs';
 import { runCliPrompt } from './ai-cli.mjs';
+
+const IMAGE_MIME_EXT = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+function saveChatImages(rawImages, uploadDir) {
+  if (!Array.isArray(rawImages) || !rawImages.length) return [];
+  const saved = [];
+  if (uploadDir) mkdirSync(uploadDir, { recursive: true });
+  for (const item of rawImages.slice(0, 4)) {
+    const dataUrl = typeof item === 'string' ? item : item?.dataUrl;
+    if (typeof dataUrl !== 'string') continue;
+    const match = dataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
+    if (!match) continue;
+    const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+    const ext = IMAGE_MIME_EXT[mimeType];
+    const base64 = match[2].replace(/\s+/g, '');
+    const buffer = Buffer.from(base64, 'base64');
+    if (!buffer.length || buffer.length > 6 * 1024 * 1024) continue;
+    const filename = `${randomUUID()}.${ext}`;
+    const filePath = uploadDir ? join(uploadDir, filename) : '';
+    if (filePath) writeFileSync(filePath, buffer);
+    saved.push({
+      name: typeof item?.name === 'string' ? item.name.trim().slice(0, 120) : filename,
+      filename,
+      filePath,
+      url: '/api/chat/uploads/' + filename,
+      mimeType,
+      base64,
+      dataUrl: `data:${mimeType};base64,${base64}`,
+    });
+  }
+  return saved;
+}
 
 export const chatPersonas = {
   advisor: {
@@ -258,9 +299,16 @@ function buildLocalReply(message, personaId, lang, summary) {
   };
 }
 
-async function callLLM(config, systemPrompt, messages) {
+async function callLLM(config, systemPrompt, messages, images = []) {
   if (config.kind === 'cli') {
-    const transcript = messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${String(m.content || '')}`).join('\n\n');
+    const imageNote = images.length
+      ? '\n\n[ATTACHED IMAGES — read and inspect these local image files before answering:\n' +
+        images.map((img, i) => `${i + 1}. ${img.filePath || img.name}`).join('\n') + '\n]'
+      : '';
+    const transcript = messages.map((m, idx) => {
+      const suffix = idx === messages.length - 1 && m.role === 'user' ? imageNote : '';
+      return `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${String(m.content || '')}${suffix}`;
+    }).join('\n\n');
     const result = await runCliPrompt(config.provider, {
       systemPrompt,
       prompt: transcript,
@@ -272,10 +320,18 @@ async function callLLM(config, systemPrompt, messages) {
 
   if (config.provider === 'gemini') {
     const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(config.model) + ':generateContent';
-    const contents = messages.map(m => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: String(m.content || '') }],
-    }));
+    const contents = messages.map((m, idx) => {
+      const parts = [{ text: String(m.content || '') }];
+      if (idx === messages.length - 1 && m.role === 'user' && images.length) {
+        for (const img of images) {
+          parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+        }
+      }
+      return {
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts,
+      };
+    });
     const response = await fetch(endpoint, {
       method: 'POST',
       redirect: 'error',
@@ -296,6 +352,18 @@ async function callLLM(config, systemPrompt, messages) {
   }
 
   if (config.provider === 'anthropic') {
+    const anthropicMessages = messages.map((m, idx) => {
+      if (idx === messages.length - 1 && m.role === 'user' && images.length) {
+        return {
+          role: 'user',
+          content: [
+            ...images.map(img => ({ type: 'image', source: { type: 'base64', media_type: img.mimeType, data: img.base64 } })),
+            { type: 'text', text: String(m.content || '') },
+          ],
+        };
+      }
+      return { role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') };
+    });
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       redirect: 'error',
@@ -309,7 +377,7 @@ async function callLLM(config, systemPrompt, messages) {
         model: config.model,
         max_tokens: 1400,
         system: systemPrompt,
-        messages: messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') })),
+        messages: anthropicMessages,
       }),
     });
     if (!response.ok) throw new Error('Anthropic HTTP ' + response.status);
@@ -318,6 +386,21 @@ async function callLLM(config, systemPrompt, messages) {
     if (!text) throw new Error('Empty Anthropic response');
     return text;
   }
+
+  const openaiInput = images.length
+    ? messages.map((m, idx) => {
+        if (idx === messages.length - 1 && m.role === 'user') {
+          return {
+            role: 'user',
+            content: [
+              { type: 'input_text', text: String(m.content || '') },
+              ...images.map(img => ({ type: 'input_image', image_url: img.dataUrl })),
+            ],
+          };
+        }
+        return { role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') };
+      })
+    : messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.content}`).join('\n\n');
 
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -329,7 +412,7 @@ async function callLLM(config, systemPrompt, messages) {
       store: false,
       max_output_tokens: 1400,
       instructions: systemPrompt,
-      input: messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.content}`).join('\n\n'),
+      input: openaiInput,
     }),
   });
   if (!response.ok) throw new Error('OpenAI HTTP ' + response.status);
@@ -404,19 +487,23 @@ function extractAgentActions(rawReply, lang, defaultCurrency = 'USD') {
 }
 
 export async function chatWithBusiness(settings, input, context) {
-  const message = typeof input?.message === 'string' ? input.message.trim() : '';
+  const savedImages = saveChatImages(input?.images, context?.uploadDir);
+  const rawMessage = typeof input?.message === 'string' ? input.message.trim() : '';
+  const message = rawMessage || (savedImages.length ? 'Проанализируй прикреплённое изображение.' : '');
   if (!message || message.length > 4000) throw new Error('Enter a message up to 4,000 characters');
   const personaId = chatPersonas[input?.persona] ? input.persona : 'advisor';
   const persona = chatPersonas[personaId];
   const lang = ['uk', 'en', 'ru', 'de'].includes(input?.lang) ? input.lang : 'ru';
   const summary = summarizeContext(context);
   const candidates = pickProviders(settings, input?.provider);
+  const uploadedImages = savedImages.map(img => ({ url: img.url, name: img.name }));
 
   if (!candidates.length) {
     return {
       ...buildLocalReply(message, personaId, lang, summary),
       persona: personaId,
       providers: listAiProviders(settings),
+      uploadedImages,
     };
   }
 
@@ -448,7 +535,7 @@ export async function chatWithBusiness(settings, input, context) {
       const effectivePrompt = config.provider === 'agy-cli'
         ? systemPrompt + '\nYou are running via Antigravity CLI with the chrome-devtools MCP server enabled. When the user asks you to work in their Chrome browser (open pages, inspect tabs, fill forms, click buttons, check sites), use the chrome-devtools MCP tools directly. Do not claim you cannot access Chrome unless a chrome-devtools tool call actually fails; if it fails to connect, briefly tell the user to enable remote debugging at chrome://inspect/#remote-debugging. Never bypass CAPTCHAs — pause and ask the user to solve them in Chrome.'
         : systemPrompt;
-      const rawReply = await callLLM(config, effectivePrompt, messages);
+      const rawReply = await callLLM(config, effectivePrompt, messages, savedImages);
       const { cleanReply, agentActions } = extractAgentActions(rawReply, lang, defaultCurrency);
       const navActions = buildContextualActions(message, personaId, lang, summary, false);
       const actions = agentActions.length ? [...agentActions, ...navActions.slice(0, 1)] : navActions;
@@ -461,6 +548,7 @@ export async function chatWithBusiness(settings, input, context) {
         providerLabel: aiProviders[config.provider]?.label || config.provider,
         model: config.model,
         providers: listAiProviders(settings),
+        uploadedImages,
       };
     } catch (error) {
       errors.push(`${aiProviders[config.provider]?.label || config.provider}: ${error.message}`);

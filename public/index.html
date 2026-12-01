@@ -379,8 +379,11 @@
       <span id="chat-status-pill" class="chat-status-pill">…</span>
     </div>
     <div id="chat-stream" class="chat-dock-stream"></div>
+    <div id="chat-attachments" class="chat-attachments" hidden></div>
     <form id="chat-form" class="chat-dock-form">
-      <textarea id="chat-input" rows="1" placeholder="Спросите про задачи, сделки, стратегию…" maxlength="4000"></textarea>
+      <input id="chat-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+      <button id="chat-attach" type="button" class="chat-attach-btn" title="Прикрепить фото / скриншот (или Ctrl+V)" aria-label="Прикрепить фото">📷</button>
+      <textarea id="chat-input" rows="1" placeholder="Спросите про задачи, сделки, стратегию… (можно вставить фото Ctrl+V)" maxlength="4000"></textarea>
       <button id="chat-send" type="submit" class="primary" title="Отправить">➤</button>
     </form>
   </section>

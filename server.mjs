@@ -1372,8 +1372,21 @@ const server = createServer(async (request, response) => {
     if (request.url === '/api/chat/personas' && request.method === 'GET') {
       return json(response, 200, { personas: Object.values(chatPersonas), providers: listAiProviders(settings), preferences: readAiPreferences(settings) });
     }
+    const chatUploadMatch = request.url?.match(/^\/api\/chat\/uploads\/([a-f0-9-]{36}\.(png|jpe?g|webp|gif))$/i);
+    if (chatUploadMatch && request.method === 'GET') {
+      const ext = chatUploadMatch[2].toLowerCase();
+      const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+      try {
+        const content = await readFile(new URL('chat-uploads/' + chatUploadMatch[1], folder));
+        response.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+        return response.end(content);
+      } catch (error) {
+        if (error.code === 'ENOENT') return json(response, 404, { error: 'Image not found' });
+        throw error;
+      }
+    }
     if (request.url === '/api/chat' && request.method === 'POST') {
-      const input = await body(request, 60000);
+      const input = await body(request, 20_000_000);
       const reply = await chatWithBusiness(settings, input, {
         business: businessRecord()?.parameters ?? {},
         tasks,
@@ -1384,6 +1397,7 @@ const server = createServer(async (request, response) => {
         mrr: catalog.mrrSummary(),
         time: timetracker.summary(),
         wiki: wiki.list(),
+        uploadDir: fileURLToPath(new URL('chat-uploads/', folder)),
       });
       return json(response, 200, reply);
     }
