@@ -23,7 +23,12 @@ const filterTabs = $('#auto-filter-tabs');
 const enqueueInput = $('#auto-enqueue-input');
 const enqueueBtn = $('#auto-enqueue-btn');
 const seedBtn = $('#auto-seed-btn');
+const queueClearBtn = $('#auto-queue-clear');
 const queuePreview = $('#auto-queue-preview');
+const queueListEl = $('#auto-queue-list');
+const blacklistSummary = $('#auto-blacklist-summary');
+const blacklistListEl = $('#auto-blacklist-list');
+const presetsBox = $('#auto-presets');
 const chromeSummary = $('#auto-chrome-summary');
 const chromePagesList = $('#auto-chrome-pages');
 const chromeCloseAllBtn = $('#auto-chrome-close-all');
@@ -154,6 +159,13 @@ function renderDomains(state) {
     retryBtn.onclick = () => domainAction(item.domain, 'retry');
     actions.append(retryBtn);
 
+    const banBtn = document.createElement('button');
+    banBtn.type = 'button';
+    banBtn.title = 'В чёрный список (больше никогда не проверять)';
+    banBtn.textContent = '🚫';
+    banBtn.onclick = () => domainAction(item.domain, 'blacklist');
+    actions.append(banBtn);
+
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.title = 'Удалить из реестра';
@@ -194,10 +206,11 @@ function render(state) {
 
   if (statusBanner) {
     if (state.running) {
-      const cyc = state.currentCycle ? `Цикл #${state.currentCycle.number}` : 'Пауза между циклами';
+      const cycElapsed = state.currentCycle?.startedAt ? ` (идёт ${fmtDuration(Date.now() - state.currentCycle.startedAt)})` : '';
+      const cyc = state.currentCycle ? `Цикл #${state.currentCycle.number}${cycElapsed}` : 'Пауза между циклами';
       statusBanner.textContent = state.stopping
         ? '⏳ Останавливается…'
-        : `🟢 ПОЛНЫЙ АВТОМАТ РАБОТАЕТ · ${cyc} · в работе ${fmtDuration(state.uptimeMs)}`;
+        : `🟢 ПОЛНЫЙ АВТОМАТ РАБОТАЕТ · ${cyc} · всего ${fmtDuration(state.uptimeMs)}`;
       statusBanner.className = 'auto-banner running';
     } else {
       const reason = state.stopReason ? ` · ${state.stopReason}` : '';
@@ -293,13 +306,85 @@ function render(state) {
       : '🧩 CAPTCHA пуст';
   }
 
+  if (presetsBox && state.presets && !presetsBox.childElementCount) {
+    for (const [key, preset] of Object.entries(state.presets)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'auto-preset-btn';
+      btn.dataset.preset = key;
+      btn.textContent = preset.label;
+      btn.onclick = () => {
+        if (lastState?.running) return;
+        if (goalInput) {
+          goalInput.value = preset.goal;
+          scheduleConfigSave();
+        }
+        for (const b of presetsBox.querySelectorAll('button')) b.classList.toggle('active', b === btn);
+      };
+      presetsBox.append(btn);
+    }
+  }
+
   if (queuePreview) {
     const q = state.priorityQueue || [];
     queuePreview.textContent = q.length
-      ? `Следующие в очереди (${q.length}): ` + q.slice(0, 6).map(u => {
+      ? `🎯 Приоритетная очередь (${q.length}): ` + q.slice(0, 4).map(u => {
           try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; }
-        }).join(', ') + (q.length > 6 ? '…' : '')
-      : 'Приоритетная очередь пуста — агент будет сам искать новые немецкие каталоги через веб-поиск.';
+        }).join(', ') + (q.length > 4 ? '…' : '')
+      : '🎯 Приоритетная очередь пуста (агент сам ищет новые DE-каталоги)';
+    if (queueClearBtn) queueClearBtn.disabled = q.length === 0;
+    if (queueListEl) {
+      queueListEl.replaceChildren();
+      for (const u of q.slice(0, 40)) {
+        const li = document.createElement('li');
+        li.className = 'auto-chrome-page-row';
+        const a = document.createElement('a');
+        a.href = u;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = u;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'auto-tab-close';
+        rm.textContent = '×';
+        rm.title = 'Убрать из очереди';
+        rm.onclick = async () => {
+          try { render(await api('/queue/remove', 'POST', { url: u })); } catch {}
+        };
+        li.append(a, rm);
+        queueListEl.append(li);
+      }
+    }
+  }
+
+  if (blacklistSummary && blacklistListEl) {
+    const bl = state.blacklist || [];
+    blacklistSummary.textContent = `🚫 Чёрный список: ${bl.length}`;
+    blacklistListEl.replaceChildren();
+    if (!bl.length) {
+      const li = document.createElement('li');
+      li.className = 'auto-empty';
+      li.textContent = 'Чёрный список пуст.';
+      blacklistListEl.append(li);
+    } else {
+      for (const dom of bl.slice().reverse()) {
+        const li = document.createElement('li');
+        li.className = 'auto-chrome-page-row';
+        const span = document.createElement('span');
+        span.style.fontSize = '12px';
+        span.textContent = dom;
+        const unban = document.createElement('button');
+        unban.type = 'button';
+        unban.className = 'auto-tab-close';
+        unban.textContent = '↩';
+        unban.title = 'Убрать из чёрного списка';
+        unban.onclick = async () => {
+          try { render(await api('/unblacklist', 'POST', { domain: dom })); } catch {}
+        };
+        li.append(span, unban);
+        blacklistListEl.append(li);
+      }
+    }
   }
 
   renderDomains(state);
@@ -475,6 +560,10 @@ chromeCloseAllBtn?.addEventListener('click', async () => {
 domainSearchInput?.addEventListener('input', () => {
   searchQuery = domainSearchInput.value || '';
   if (lastState) renderDomains(lastState);
+});
+
+queueClearBtn?.addEventListener('click', async () => {
+  try { render(await api('/queue/remove', 'POST', { url: '__ALL__' })); } catch {}
 });
 
 filterTabs?.addEventListener('click', e => {

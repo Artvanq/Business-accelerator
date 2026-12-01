@@ -219,8 +219,16 @@
             <div class="auto-actions">
               <button type="button" id="auto-enqueue-btn">＋ В очередь</button>
               <button type="button" id="auto-seed-btn" title="Добавить немецкие каталоги из встроенной базы (36 площадок)">🇩🇪 ＋ База DE</button>
-              <small id="auto-queue-preview" class="auto-queue-preview"></small>
+              <button type="button" id="auto-queue-clear" title="Очистить приоритетную очередь">🧹 Очистить очередь</button>
             </div>
+            <details id="auto-queue-details" class="auto-sub-details">
+              <summary id="auto-queue-preview" class="auto-queue-preview">Очередь: 0</summary>
+              <ul id="auto-queue-list" class="auto-chrome-pages"></ul>
+            </details>
+            <details id="auto-blacklist-details" class="auto-sub-details">
+              <summary id="auto-blacklist-summary" class="auto-queue-preview">🚫 Чёрный список: 0</summary>
+              <ul id="auto-blacklist-list" class="auto-chrome-pages"></ul>
+            </details>
           </div>
         </section>
 
@@ -228,6 +236,7 @@
           <section class="auto-section">
             <h3>⚙️ Управление пайплайном</h3>
             <div class="auto-controls">
+              <div id="auto-presets" class="auto-presets"></div>
               <label class="auto-label">
                 <span>Инструкция агенту (работает циклически до лимита):</span>
                 <textarea id="auto-goal" rows="6" maxlength="4000"></textarea>

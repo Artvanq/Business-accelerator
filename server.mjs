@@ -1223,6 +1223,14 @@ const server = createServer(async (request, response) => {
       const input = await body(request);
       return json(response, 200, autonomous.enqueueUrls(input.urls || ''));
     }
+    if (request.url === '/api/autonomous/queue/remove' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, autonomous.removeQueuedUrl(input.url || ''));
+    }
+    if (request.url === '/api/autonomous/unblacklist' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, autonomous.unblacklistDomain(input.domain || ''));
+    }
     if (request.url === '/api/autonomous/domain' && request.method === 'POST') {
       const input = await body(request);
       return json(response, 200, autonomous.updateDomain(input.domain, input.action));

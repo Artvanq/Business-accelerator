@@ -89,6 +89,46 @@ const DEFAULT_GOAL = [
   '5. В конце ответа ОБЯЗАТЕЛЬНО выведи блок ```runner-json```.',
 ].join('\n');
 
+const STRATEGY_PRESETS = {
+  directories: {
+    label: '🇩🇪 Каталоги и Branchenbücher',
+    goal: DEFAULT_GOAL,
+  },
+  open_webkataloge: {
+    label: '🌐 Открытые Webkataloge (без CAPTCHA)',
+    goal: [
+      'ПОЛНЫЙ АВТОМАТ (БЕЗ CAPTCHA): находи и отправляй https://www.clean-riesa.de/ (TF Clean, Riesa, Sachsen — Gebäudereinigung, Entrümpelung, Renovierung; тел. 03525 7790796; email info@clean-riesa.de) в открытые бесплатные немецкие Webkataloge и Linkverzeichnisse БЕЗ CAPTCHA, БЕЗ регистрации и БЕЗ обязательной обратной ссылки.',
+      'В каждом цикле:',
+      '1. Ищи в поиске запросами вроде: "Webkatalog kostenlos eintragen ohne Backlinkpflicht", "Linkverzeichnis Deutschland Seite vorschlagen kostenlos", "Branchenbuch kostenlos ohne Anmeldung".',
+      '2. Открой 3–4 НОВЫХ площадки через chrome-devtools MCP. Если видишь reCAPTCHA/hCaptcha/обязательный логин/оплату — не трать время, быстро запиши в "captcha" (или "failed" если платно) и сразу переходи к открытой площадке.',
+      '3. На открытых формах заполни уникальным немецким описанием TF Clean и отправь. Если ссылка сразу появилась — запиши в "live".',
+      '4. В конце выведи ```runner-json```.',
+    ].join('\n'),
+  },
+  local_sachsen: {
+    label: '🏙️ Локальные порталы Riesa / Sachsen',
+    goal: [
+      'ПОЛНЫЙ АВТОМАТ (ЛОКАЛЬНОЕ SEO SACHSEN): создавай региональные упоминания и бэклинки для https://www.clean-riesa.de/ (TF Clean, Riesa, Meißen, Dresden, Sachsen — Gebäudereinigung, Wohnungs- & Fensterreinigung, Entrümpelung, Renovierung, Malerarbeiten; тел. 03525 7790796; email info@clean-riesa.de).',
+      'В каждом цикле:',
+      '1. Ищи локальные каталоги и порталы Саксонии: "Branchenbuch Riesa Firma eintragen", "Firmenverzeichnis Meißen kostenlos", "Branchenbuch Sachsen Dienstleister eintragen", "Handwerkerverzeichnis Sachsen kostenlos".',
+      '2. Открой 2–3 новых локальных сайта через chrome-devtools MCP, заполни форму точными NAP-данными TF Clean и отправь.',
+      '3. При встрече с CAPTCHA — оставь форму заполненной (если в Chrome меньше 10 вкладок) и запиши в "captcha".',
+      '4. В конце выведи ```runner-json```.',
+    ].join('\n'),
+  },
+  b2b_outreach: {
+    label: '✍️ Партнёры и гостевые статьи (DE)',
+    goal: [
+      'ПОЛНЫЙ АВТОМАТ (B2B & ГОСТЕВЫЕ СТАТЬИ DE): ищи немецкие сайты для партнёрских ссылок и гостевых публикаций для https://www.clean-riesa.de/ (TF Clean, Riesa, Sachsen).',
+      'В каждом цикле:',
+      '1. Ищи немецкие блоги и порталы по темам Immobilien, Hausverwaltung, Umzug, Renovierung, Haushalt ("Gastbeitrag einreichen", "Partner werden", "Empfehlungen / Links") в Германии / Саксонии.',
+      '2. Через chrome-devtools MCP открывай контактные формы / формы предложений на 2–3 новых сайтах и отправляй вежливое короткое предложение на немецком (партнёрство / полезный экспертный материал по Reinigung, Entrümpelung, Renovierung в Riesa/Sachsen со ссылкой на https://www.clean-riesa.de/, контакт info@clean-riesa.de).',
+      '3. Если на форме CAPTCHA — оставь заполненной (в пределах 10 вкладок) и запиши в "captcha".',
+      '4. В конце выведи ```runner-json```.',
+    ].join('\n'),
+  },
+};
+
 const SEED_GERMAN_DIRECTORIES = [
   'https://www.branchenbuchdeutschland.de/',
   'https://www.webwiki.de/info/website-eintragen.html',
@@ -231,6 +271,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
     cyclesDone: 0,
     currentCycle: null,
     priorityQueue: [...SEED_GERMAN_DIRECTORIES],
+    blacklist: [], // ['domain.de']
     processedDomains: [], // [{ domain, url, status: 'live'|'submitted'|'captcha'|'failed', note, at, verifiedAt }]
     history: [],
   };
@@ -247,6 +288,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
       autoResume: loaded.autoResume !== false,
       currentCycle: null,
       priorityQueue: Array.isArray(loaded.priorityQueue) ? loaded.priorityQueue : [...SEED_GERMAN_DIRECTORIES],
+      blacklist: Array.isArray(loaded.blacklist) ? loaded.blacklist : [],
       processedDomains: Array.isArray(loaded.processedDomains) ? loaded.processedDomains : [],
       history: Array.isArray(loaded.history) ? loaded.history : [],
     };
@@ -287,6 +329,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
       history: state.history.slice(0, 80),
       processedDomains: state.processedDomains.slice(-500),
       priorityQueue: state.priorityQueue.slice(0, 300),
+      blacklist: [...new Set(state.blacklist)].slice(-500),
     };
     writeFileSync(temp, JSON.stringify(toWrite, null, 2));
     renameSync(temp, file);
@@ -300,6 +343,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
       cliReady: agy.installed,
       cliLabel: cliProviders[state.provider]?.label || state.provider,
       uptimeMs: state.running && state.startedAt ? Date.now() - state.startedAt : 0,
+      presets: Object.fromEntries(Object.entries(STRATEGY_PRESETS).map(([k, v]) => [k, { label: v.label, goal: v.goal }])),
     };
   }
 
@@ -309,6 +353,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
     const seenDomains = new Set([
       ...existingOutreach,
       ...state.processedDomains.map(i => i.domain),
+      ...state.blacklist,
     ]);
 
     // Pick up to 3 unprocessed URLs from priorityQueue
@@ -709,6 +754,27 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
       }
     } else if (action === 'delete') {
       state.processedDomains.splice(idx, 1);
+    } else if (action === 'blacklist') {
+      state.processedDomains.splice(idx, 1);
+      if (!state.blacklist.includes(clean)) state.blacklist.push(clean);
+      state.priorityQueue = state.priorityQueue.filter(u => domainOfUrl(u) !== clean);
+    }
+    save();
+    return snapshot();
+  }
+
+  function unblacklistDomain(domain) {
+    const clean = String(domain || '').trim().toLowerCase();
+    state.blacklist = state.blacklist.filter(d => d !== clean);
+    save();
+    return snapshot();
+  }
+
+  function removeQueuedUrl(url) {
+    if (url === '__ALL__') {
+      state.priorityQueue = [];
+    } else {
+      state.priorityQueue = state.priorityQueue.filter(u => u !== url);
     }
     save();
     return snapshot();
@@ -886,7 +952,9 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite,
     stop,
     clearHistory,
     enqueueUrls,
+    removeQueuedUrl,
     updateDomain,
+    unblacklistDomain,
     requeueCaptchaBatch,
     seedDirectories,
     verifyLiveLinks,
