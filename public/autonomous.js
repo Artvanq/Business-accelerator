@@ -22,7 +22,12 @@ const domainList = $('#auto-domain-list');
 const filterTabs = $('#auto-filter-tabs');
 const enqueueInput = $('#auto-enqueue-input');
 const enqueueBtn = $('#auto-enqueue-btn');
+const seedBtn = $('#auto-seed-btn');
 const queuePreview = $('#auto-queue-preview');
+const chromeSummary = $('#auto-chrome-summary');
+const chromePagesList = $('#auto-chrome-pages');
+const copyNapBtn = $('#auto-copy-nap');
+const captchaBatchBtn = $('#auto-captcha-batch');
 const errorBox = $('#auto-error');
 
 let currentFilter = 'all';
@@ -227,6 +232,43 @@ function render(state) {
     }
   }
 
+  if (chromeSummary) {
+    const ct = state.chromeTabs || { connected: false, count: 0, max: 10, pages: [] };
+    if (ct.connected) {
+      chromeSummary.textContent = `🪟 Chrome 9222 подключён · открыто вкладок: ${ct.count} / ${ct.max}`;
+    } else {
+      chromeSummary.textContent = '🪟 Chrome 9222: запустится автоматически при старте агента';
+    }
+    if (chromePagesList) {
+      chromePagesList.replaceChildren();
+      if (!ct.pages?.length) {
+        const li = document.createElement('li');
+        li.className = 'auto-empty';
+        li.textContent = 'Нет открытых вкладок с заполненными формами.';
+        chromePagesList.append(li);
+      } else {
+        for (const p of ct.pages) {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = p.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = p.title || p.url;
+          li.append(a);
+          chromePagesList.append(li);
+        }
+      }
+    }
+  }
+
+  if (captchaBatchBtn) {
+    const capCount = state.stats?.captcha || 0;
+    captchaBatchBtn.disabled = capCount === 0;
+    captchaBatchBtn.textContent = capCount
+      ? `🧩 Заполнить ${Math.min(10, capCount)} из CAPTCHA`
+      : '🧩 CAPTCHA пуст';
+  }
+
   if (queuePreview) {
     const q = state.priorityQueue || [];
     queuePreview.textContent = q.length
@@ -337,6 +379,69 @@ enqueueBtn?.addEventListener('click', async () => {
     showError(err.message);
   }
 });
+
+seedBtn?.addEventListener('click', async () => {
+  showError('');
+  try {
+    const res = await api('/seed', 'POST', {});
+    render(res.state);
+    if (seedBtn) {
+      seedBtn.textContent = res.added ? `✓ Добавлено: ${res.added}` : '✓ База уже загружена';
+      setTimeout(() => { seedBtn.textContent = '🇩🇪 ＋ База DE'; }, 2500);
+    }
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+captchaBatchBtn?.addEventListener('click', async () => {
+  showError('');
+  try {
+    const res = await api('/captcha-batch', 'POST', { limit: 10 });
+    render(res.state);
+    if (res.moved > 0 && !res.state.running) {
+      await handleStart();
+    }
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+copyNapBtn?.addEventListener('click', async () => {
+  const nap = [
+    'Firma: TF Clean (Clean Riesa)',
+    'Website: https://www.clean-riesa.de/',
+    'Ort: Riesa, Sachsen, Deutschland',
+    'Telefon: 03525 7790796',
+    'E-Mail: info@clean-riesa.de',
+    'Branche: Gebäudereinigung, Wohnungs- & Fensterreinigung, Entrümpelung, Renovierung, Malerarbeiten',
+    'Beschreibung: TF Clean aus Riesa bietet zuverlässige Gebäudereinigung, Wohnungs- und Fensterreinigung, Entrümpelung, Renovierung und Malerarbeiten aus einer Hand für Privat- und Gewerbekunden in Riesa, Meißen und Sachsen.',
+  ].join('\n');
+  try {
+    await navigator.clipboard.writeText(nap);
+    copyNapBtn.textContent = '✓ NAP скопирован';
+    setTimeout(() => { copyNapBtn.textContent = '📋 Копировать NAP'; }, 2000);
+  } catch {}
+});
+
+let saveConfigTimer = null;
+function scheduleConfigSave() {
+  if (lastState?.running) return;
+  clearTimeout(saveConfigTimer);
+  saveConfigTimer = setTimeout(() => {
+    void api('/config', 'POST', {
+      goal: goalInput?.value || '',
+      provider: providerSelect?.value || 'agy-cli',
+      maxCycles: Number(maxCyclesInput?.value || 0),
+      pauseSeconds: Number(pauseInput?.value || 15),
+      cycleTimeoutMinutes: Number(timeoutInput?.value || 12),
+    }).catch(() => {});
+  }, 600);
+}
+for (const el of [goalInput, providerSelect, maxCyclesInput, pauseInput, timeoutInput]) {
+  el?.addEventListener('change', scheduleConfigSave);
+}
+goalInput?.addEventListener('blur', scheduleConfigSave);
 
 filterTabs?.addEventListener('click', e => {
   const btn = e.target.closest('button[data-filter]');

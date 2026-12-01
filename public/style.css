@@ -1882,3 +1882,13 @@ dialog.as-page > form > h2:first-child { display: none; }
 .chat-msg-images { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .chat-msg-images img { max-width: 180px; max-height: 150px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); display: block; object-fit: cover; }
 .chat-dock.drag-over { outline: 2px dashed #38bdf8; outline-offset: -4px; }
+
+
+/* Persistent Chrome 9222 bar & batch actions */
+.auto-chrome-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); }
+.auto-chrome-details { flex: 1; min-width: 240px; }
+.auto-chrome-details summary { cursor: pointer; font-size: 13px; color: #cbd5e1; font-weight: 500; }
+.auto-chrome-pages { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow: auto; }
+.auto-chrome-pages a { font-size: 12px; color: #7dd3fc; text-decoration: none; }
+.auto-chrome-pages a:hover { text-decoration: underline; }
+.auto-chrome-actions { display: flex; gap: 8px; flex-wrap: wrap; }

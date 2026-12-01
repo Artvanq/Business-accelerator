@@ -110,6 +110,22 @@ const SEED_GERMAN_DIRECTORIES = [
   'https://www.goyellow.de/',
   'https://www.klicktel.de/',
   'https://www.oeffnungszeitenbuch.de/',
+  'https://www.suchnadel.de/neu_firma.php',
+  'https://www.firmenabc.de/',
+  'https://www.tuugo.de/',
+  'https://www.yalwa.de/',
+  'https://www.brownbook.net/',
+  'https://www.cybo.com/',
+  'https://www.ortsdienst.de/',
+  'https://www.branchenbuchsuche.de/',
+  'https://www.dastelefonbuch.de/',
+  'https://www.tupalo.net/',
+  'https://www.infobel.com/de/germany',
+  'https://www.europages.de/',
+  'https://www.wlw.de/',
+  'https://www.lokalwissen.de/',
+  'https://www.oeffnungszeiten.com/',
+  'https://www.kompass.com/de/',
 ];
 
 function cleanOutput(str) {
@@ -517,6 +533,9 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
               captcha: parsed.captcha,
               failed: parsed.failed,
             });
+            if (cycleNumber % 6 === 0 && !state.stopping) {
+              void verifyLiveLinks().catch(() => {});
+            }
           }
         } catch (err) {
           const finishedAt = Date.now();
@@ -723,13 +742,94 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
     return rows.map(r => r.map(esc).join(',')).join('\r\n');
   }
 
+  async function snapshotWithChrome() {
+    const base = snapshot();
+    let chromeTabs = { connected: false, count: 0, max: MAX_OPEN_CAPTCHA_TABS, pages: [] };
+    try {
+      const res = await fetch(`${PERSISTENT_CHROME_URL}/json/list`, { signal: AbortSignal.timeout(500) });
+      if (res.ok) {
+        const list = await res.json();
+        const real = (Array.isArray(list) ? list : [])
+          .filter(item => item?.type === 'page' && item.url && item.url !== 'about:blank' && !item.url.startsWith('devtools://') && !item.url.startsWith('chrome://'))
+          .map(item => ({ title: String(item.title || item.url).slice(0, 100), url: String(item.url) }));
+        chromeTabs = { connected: true, count: real.length, max: MAX_OPEN_CAPTCHA_TABS, pages: real };
+      }
+    } catch {}
+    return { ...base, chromeTabs };
+  }
+
+  function saveConfig(input = {}) {
+    if (typeof input.goal === 'string' && input.goal.trim()) {
+      state.goal = input.goal.trim().slice(0, 4000);
+    }
+    if (typeof input.provider === 'string' && cliProviders[input.provider]) {
+      state.provider = input.provider;
+    }
+    if (typeof input.model === 'string') {
+      state.model = input.model.trim().slice(0, 120);
+    }
+    if (input.maxCycles !== undefined) {
+      const n = Number(input.maxCycles);
+      if (Number.isInteger(n) && n >= 0 && n <= 500) state.maxCycles = n;
+    }
+    if (input.pauseSeconds !== undefined) {
+      const n = Number(input.pauseSeconds);
+      if (Number.isInteger(n) && n >= 5 && n <= 600) state.pauseSeconds = n;
+    }
+    if (input.cycleTimeoutMinutes !== undefined) {
+      const n = Number(input.cycleTimeoutMinutes);
+      if (Number.isInteger(n) && n >= 2 && n <= 30) state.cycleTimeoutMinutes = n;
+    }
+    save();
+    return snapshot();
+  }
+
+  function requeueCaptchaBatch(limit = MAX_OPEN_CAPTCHA_TABS) {
+    const n = Math.max(1, Math.min(20, Number(limit) || MAX_OPEN_CAPTCHA_TABS));
+    const captchas = state.processedDomains.filter(d => d.status === 'captcha').slice(0, n);
+    const domains = new Set(captchas.map(d => d.domain));
+    if (!domains.size) return { moved: 0, state: snapshot() };
+    state.processedDomains = state.processedDomains.filter(d => !domains.has(d.domain));
+    const existingQueue = new Set(state.priorityQueue.map(domainOfUrl));
+    for (const item of captchas.reverse()) {
+      const url = item.url || ('https://' + item.domain);
+      if (!existingQueue.has(item.domain)) {
+        state.priorityQueue.unshift(url);
+        existingQueue.add(item.domain);
+      }
+    }
+    save();
+    return { moved: domains.size, state: snapshot() };
+  }
+
+  function seedDirectories() {
+    const seen = new Set([
+      ...state.priorityQueue.map(domainOfUrl),
+      ...state.processedDomains.map(d => d.domain),
+    ]);
+    let added = 0;
+    for (const url of SEED_GERMAN_DIRECTORIES) {
+      const dom = domainOfUrl(url);
+      if (!dom || seen.has(dom)) continue;
+      state.priorityQueue.push(url);
+      seen.add(dom);
+      added++;
+    }
+    save();
+    return { added, state: snapshot() };
+  }
+
   return {
     snapshot,
+    snapshotWithChrome,
+    saveConfig,
     start,
     stop,
     clearHistory,
     enqueueUrls,
     updateDomain,
+    requeueCaptchaBatch,
+    seedDirectories,
     verifyLiveLinks,
     exportCsv,
     defaultGoal: DEFAULT_GOAL,

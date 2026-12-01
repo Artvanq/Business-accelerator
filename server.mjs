@@ -1184,7 +1184,18 @@ const server = createServer(async (request, response) => {
       return json(response, 200, await checkOutreachWebmail(provider, interactive));
     }
     if (request.url === '/api/autonomous' && request.method === 'GET') {
-      return json(response, 200, autonomous.snapshot());
+      return json(response, 200, await autonomous.snapshotWithChrome());
+    }
+    if (request.url === '/api/autonomous/config' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, autonomous.saveConfig(input));
+    }
+    if (request.url === '/api/autonomous/captcha-batch' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, autonomous.requeueCaptchaBatch(input.limit));
+    }
+    if (request.url === '/api/autonomous/seed' && request.method === 'POST') {
+      return json(response, 200, autonomous.seedDirectories());
     }
     if (request.url === '/api/autonomous/start' && request.method === 'POST') {
       const input = await body(request);

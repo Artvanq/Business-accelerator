@@ -171,6 +171,16 @@
   <main id="main-workspace" tabindex="-1">
     <section id="automation-hub" class="auto-hub">
       <div id="auto-status-banner" class="auto-banner idle">⚪ Остановлен</div>
+      <div class="auto-chrome-bar">
+        <details id="auto-chrome-details" class="auto-chrome-details">
+          <summary id="auto-chrome-summary">🪟 Chrome 9222: проверка…</summary>
+          <ul id="auto-chrome-pages" class="auto-chrome-pages"></ul>
+        </details>
+        <div class="auto-chrome-actions">
+          <button type="button" id="auto-copy-nap" title="Скопировать NAP-данные TF Clean для быстрой вставки">📋 Копировать NAP</button>
+          <button type="button" id="auto-captcha-batch" title="Взять 10 сайтов из CAPTCHA и заново заполнить формы в Chrome 9222">🧩 Заполнить 10 из CAPTCHA</button>
+        </div>
+      </div>
       <p id="auto-error" class="pr-notice" hidden></p>
       <div id="auto-stats" class="auto-kpis auto-kpis-5"></div>
 
@@ -206,6 +216,7 @@
             </label>
             <div class="auto-actions">
               <button type="button" id="auto-enqueue-btn">＋ В очередь</button>
+              <button type="button" id="auto-seed-btn" title="Добавить немецкие каталоги из встроенной базы (36 площадок)">🇩🇪 ＋ База DE</button>
               <small id="auto-queue-preview" class="auto-queue-preview"></small>
             </div>
           </div>
