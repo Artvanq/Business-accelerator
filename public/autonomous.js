@@ -34,6 +34,8 @@ const presetsBox = $('#auto-presets');
 const chromeSummary = $('#auto-chrome-summary');
 const chromePagesList = $('#auto-chrome-pages');
 const chromeCloseAllBtn = $('#auto-chrome-close-all');
+const approveMailBtn = $('#auto-approve-mail');
+const triageCaptchaBtn = $('#auto-triage-captcha');
 const copyNapBtn = $('#auto-copy-nap');
 const captchaBatchBtn = $('#auto-captcha-batch');
 const domainSearchInput = $('#auto-domain-search');
@@ -527,6 +529,46 @@ captchaBatchBtn?.addEventListener('click', async () => {
     render(res.state);
     if (res.moved > 0 && !res.state.running) {
       await handleStart();
+    }
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+approveMailBtn?.addEventListener('click', async () => {
+  showError('');
+  if (approveMailBtn) {
+    approveMailBtn.disabled = true;
+    approveMailBtn.textContent = '⏳ Проверяю почту…';
+  }
+  try {
+    const res = await api('/mail/approve', 'POST', {});
+    if (res.state) render(res.state);
+    if (!res.ok) {
+      showError(res.error || 'Не удалось проверить почту');
+    } else if (approveMailBtn) {
+      const okCount = (res.approved || []).filter(a => a.ok).length;
+      approveMailBtn.textContent = okCount > 0 ? `✓ Подтверждено: ${okCount}` : '✓ Новых ссылок нет';
+      setTimeout(() => { approveMailBtn.textContent = '📧 Подтвердить почту'; }, 3000);
+    }
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    if (approveMailBtn) {
+      approveMailBtn.disabled = false;
+      if (approveMailBtn.textContent.startsWith('⏳')) approveMailBtn.textContent = '📧 Подтвердить почту';
+    }
+  }
+});
+
+triageCaptchaBtn?.addEventListener('click', async () => {
+  showError('');
+  try {
+    const res = await api('/triage-captcha', 'POST', {});
+    if (res.state) render(res.state);
+    if (triageCaptchaBtn) {
+      triageCaptchaBtn.textContent = `✓ Платные: ${res.movedToFailed}, в очередь: ${res.requeuedForReg}`;
+      setTimeout(() => { triageCaptchaBtn.textContent = '🧹 Разобрать CAPTCHA'; }, 3500);
     }
   } catch (err) {
     showError(err.message);

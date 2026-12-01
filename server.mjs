@@ -77,6 +77,15 @@ let outreachBrowserBusy = false;
 const autonomous = autonomousRunner(folder, {
   getBusiness: () => settings.list().find(item => item.name === 'Business profile')?.parameters ?? {},
   getOutreach: () => outreach.list(),
+  getServerPort: () => Number(process.env.BUSINESS_PORT) || 4173,
+  getImapConfig: () => {
+    const profile = settings.list().find(item => item.name === 'Email (IMAP)');
+    if (!profile) return null;
+    const { host, user, mailbox = 'INBOX', port = 993 } = profile.parameters || {};
+    const password = settings.readSecret('Email (IMAP)', 'PASSWORD');
+    if (typeof host !== 'string' || !host.trim() || typeof user !== 'string' || !user.trim() || !password) return null;
+    return { host: host.trim(), port: Number(port) || 993, user: user.trim(), mailbox: String(mailbox || 'INBOX').trim() || 'INBOX', password };
+  },
   notify: async text => {
     const dest = telegramDestination(settings);
     const token = dest ? settings.readSecret('Telegram', 'BOT_TOKEN') : '';
@@ -1198,6 +1207,17 @@ const server = createServer(async (request, response) => {
     if (request.url === '/api/autonomous/captcha-batch' && request.method === 'POST') {
       const input = await body(request);
       return json(response, 200, autonomous.requeueCaptchaBatch(input.limit));
+    }
+    if (request.url === '/api/autonomous/triage-captcha' && request.method === 'POST') {
+      return json(response, 200, autonomous.triageCaptchaQueue());
+    }
+    if (request.url === '/api/autonomous/mail/approve' && request.method === 'POST') {
+      return json(response, 200, await autonomous.approvePendingEmails({ silent: false }));
+    }
+    if (request.url?.startsWith('/api/autonomous/mail/latest') && request.method === 'GET') {
+      const parsedUrl = new URL(request.url, 'http://127.0.0.1');
+      const domain = parsedUrl.searchParams.get('domain') || '';
+      return json(response, 200, await autonomous.getLatestMail(domain));
     }
     if (request.url === '/api/autonomous/seed' && request.method === 'POST') {
       return json(response, 200, autonomous.seedDirectories());
