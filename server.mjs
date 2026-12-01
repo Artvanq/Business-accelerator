@@ -77,6 +77,11 @@ let outreachBrowserBusy = false;
 const autonomous = autonomousRunner(folder, {
   getBusiness: () => settings.list().find(item => item.name === 'Business profile')?.parameters ?? {},
   getOutreach: () => outreach.list(),
+  notify: async text => {
+    const dest = telegramDestination(settings);
+    const token = dest ? settings.readSecret('Telegram', 'BOT_TOKEN') : '';
+    if (dest && token) await publishText(token, dest, text);
+  },
   recordSite: (item, status) => {
     const targetPage = settings.list().find(s => s.name === 'Business profile')?.parameters?.website || outreach.discovery().targetPage || 'https://www.clean-riesa.de/';
     const existing = outreach.list().find(p => p.domain === item.domain);
@@ -1196,6 +1201,13 @@ const server = createServer(async (request, response) => {
     }
     if (request.url === '/api/autonomous/seed' && request.method === 'POST') {
       return json(response, 200, autonomous.seedDirectories());
+    }
+    if (request.url === '/api/autonomous/chrome/close' && request.method === 'POST') {
+      const input = await body(request);
+      return json(response, 200, await autonomous.closeChromeTab(input.id));
+    }
+    if (request.url === '/api/autonomous/chrome/close-all' && request.method === 'POST') {
+      return json(response, 200, await autonomous.closeAllChromeTabs());
     }
     if (request.url === '/api/autonomous/start' && request.method === 'POST') {
       const input = await body(request);

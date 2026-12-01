@@ -177,6 +177,7 @@
           <ul id="auto-chrome-pages" class="auto-chrome-pages"></ul>
         </details>
         <div class="auto-chrome-actions">
+          <button type="button" id="auto-chrome-close-all" title="Закрыть все открытые вкладки в Chrome 9222, освободив слоты">🧹 Закрыть вкладки</button>
           <button type="button" id="auto-copy-nap" title="Скопировать NAP-данные TF Clean для быстрой вставки">📋 Копировать NAP</button>
           <button type="button" id="auto-captcha-batch" title="Взять 10 сайтов из CAPTCHA и заново заполнить формы в Chrome 9222">🧩 Заполнить 10 из CAPTCHA</button>
         </div>
@@ -205,6 +206,7 @@
             <button type="button" data-filter="submitted">📤 Отправлено</button>
             <button type="button" data-filter="captcha">🧩 CAPTCHA</button>
             <button type="button" data-filter="failed">❌ Пропуск</button>
+            <input id="auto-domain-search" type="search" class="auto-search" placeholder="Поиск по домену…" aria-label="Поиск по домену">
           </div>
 
           <ul id="auto-domain-list" class="auto-domain-list"></ul>
@@ -252,6 +254,7 @@
                 <button type="button" id="auto-start" class="primary">🚀 Запустить сейчас на всю ночь</button>
                 <button type="button" id="auto-stop" class="auto-stop-btn">⏹ Остановить</button>
                 <button type="button" id="auto-clear">🗑 Очистить журнал</button>
+                <label class="auto-check"><input id="auto-resume" type="checkbox" checked><span>🔄 Автопродолжение после перезапуска</span></label>
               </div>
             </div>
           </section>

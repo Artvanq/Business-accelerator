@@ -1892,3 +1892,10 @@ dialog.as-page > form > h2:first-child { display: none; }
 .auto-chrome-pages a { font-size: 12px; color: #7dd3fc; text-decoration: none; }
 .auto-chrome-pages a:hover { text-decoration: underline; }
 .auto-chrome-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+
+/* Remote Chrome tab close, search & auto-resume */
+.auto-chrome-page-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
+.auto-tab-close { padding: 1px 6px; font-size: 12px; border-radius: 5px; flex-shrink: 0; }
+.auto-search { margin-left: auto; min-width: 160px; max-width: 220px; padding: 4px 9px; font-size: 12px; border-radius: 8px; }
+.auto-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; cursor: pointer; margin-left: auto; }

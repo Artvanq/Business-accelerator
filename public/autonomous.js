@@ -26,11 +26,15 @@ const seedBtn = $('#auto-seed-btn');
 const queuePreview = $('#auto-queue-preview');
 const chromeSummary = $('#auto-chrome-summary');
 const chromePagesList = $('#auto-chrome-pages');
+const chromeCloseAllBtn = $('#auto-chrome-close-all');
 const copyNapBtn = $('#auto-copy-nap');
 const captchaBatchBtn = $('#auto-captcha-batch');
+const domainSearchInput = $('#auto-domain-search');
+const autoResumeInput = $('#auto-resume');
 const errorBox = $('#auto-error');
 
 let currentFilter = 'all';
+let searchQuery = '';
 let initializedForm = false;
 let lastState = null;
 
@@ -88,7 +92,11 @@ function statusBadge(status) {
 function renderDomains(state) {
   if (!domainList) return;
   const all = [...(state.processedDomains || [])].reverse();
-  const visible = currentFilter === 'all' ? all : all.filter(d => d.status === currentFilter);
+  const byTab = currentFilter === 'all' ? all : all.filter(d => d.status === currentFilter);
+  const q = searchQuery.trim().toLowerCase();
+  const visible = q
+    ? byTab.filter(d => (d.domain || '').toLowerCase().includes(q) || (d.note || '').toLowerCase().includes(q) || (d.url || '').toLowerCase().includes(q))
+    : byTab;
 
   if (filterTabs) {
     for (const btn of filterTabs.querySelectorAll('button[data-filter]')) {
@@ -180,6 +188,7 @@ function render(state) {
     if (maxCyclesInput) maxCyclesInput.value = String(state.maxCycles ?? 0);
     if (pauseInput) pauseInput.value = String(state.pauseSeconds ?? 15);
     if (timeoutInput) timeoutInput.value = String(state.cycleTimeoutMinutes ?? 12);
+    if (autoResumeInput) autoResumeInput.checked = state.autoResume !== false;
     initializedForm = true;
   }
 
@@ -239,6 +248,9 @@ function render(state) {
     } else {
       chromeSummary.textContent = '🪟 Chrome 9222: запустится автоматически при старте агента';
     }
+    if (chromeCloseAllBtn) {
+      chromeCloseAllBtn.disabled = !ct.connected || !ct.count;
+    }
     if (chromePagesList) {
       chromePagesList.replaceChildren();
       if (!ct.pages?.length) {
@@ -249,12 +261,24 @@ function render(state) {
       } else {
         for (const p of ct.pages) {
           const li = document.createElement('li');
+          li.className = 'auto-chrome-page-row';
           const a = document.createElement('a');
           a.href = p.url;
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
           a.textContent = p.title || p.url;
           li.append(a);
+          if (p.id) {
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'auto-tab-close';
+            closeBtn.title = 'Закрыть эту вкладку в Chrome 9222';
+            closeBtn.textContent = '×';
+            closeBtn.onclick = async () => {
+              try { render(await api('/chrome/close', 'POST', { id: p.id })); } catch {}
+            };
+            li.append(closeBtn);
+          }
           chromePagesList.append(li);
         }
       }
@@ -435,13 +459,23 @@ function scheduleConfigSave() {
       maxCycles: Number(maxCyclesInput?.value || 0),
       pauseSeconds: Number(pauseInput?.value || 15),
       cycleTimeoutMinutes: Number(timeoutInput?.value || 12),
+      autoResume: Boolean(autoResumeInput?.checked),
     }).catch(() => {});
-  }, 600);
+  }, 500);
 }
-for (const el of [goalInput, providerSelect, maxCyclesInput, pauseInput, timeoutInput]) {
+for (const el of [goalInput, providerSelect, maxCyclesInput, pauseInput, timeoutInput, autoResumeInput]) {
   el?.addEventListener('change', scheduleConfigSave);
 }
 goalInput?.addEventListener('blur', scheduleConfigSave);
+
+chromeCloseAllBtn?.addEventListener('click', async () => {
+  try { render(await api('/chrome/close-all', 'POST', {})); } catch (err) { showError(err.message); }
+});
+
+domainSearchInput?.addEventListener('input', () => {
+  searchQuery = domainSearchInput.value || '';
+  if (lastState) renderDomains(lastState);
+});
 
 filterTabs?.addEventListener('click', e => {
   const btn = e.target.closest('button[data-filter]');

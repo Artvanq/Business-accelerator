@@ -209,7 +209,7 @@ function isTransient503(text) {
   return low.includes('status 503') || low.includes('http 503') || low.includes('unavailable') || low.includes('overloaded');
 }
 
-export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite }) {
+export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite, notify }) {
   const file = fileURLToPath(new URL('autonomous-runner.json', folder));
   const chromeProfileDir = fileURLToPath(new URL('agent-chrome/', folder));
   const temp = file + '.tmp';
@@ -218,6 +218,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
     running: false,
     stopping: false,
     verifyingLive: false,
+    autoResume: true,
     goal: DEFAULT_GOAL,
     provider: 'agy-cli',
     model: '',
@@ -234,6 +235,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
     history: [],
   };
 
+  let shouldAutoResume = false;
   try {
     const loaded = JSON.parse(readFileSync(file, 'utf8'));
     state = {
@@ -242,17 +244,27 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
       running: false,
       stopping: false,
       verifyingLive: false,
+      autoResume: loaded.autoResume !== false,
       currentCycle: null,
       priorityQueue: Array.isArray(loaded.priorityQueue) ? loaded.priorityQueue : [...SEED_GERMAN_DIRECTORIES],
       processedDomains: Array.isArray(loaded.processedDomains) ? loaded.processedDomains : [],
       history: Array.isArray(loaded.history) ? loaded.history : [],
     };
     if (loaded.running) {
-      state.stopReason = 'Сервер был перезапущен во время работы';
-      state.stoppedAt = Date.now();
+      if (state.autoResume) {
+        shouldAutoResume = true;
+        state.stopReason = 'Автопродолжение после перезапуска сервера…';
+      } else {
+        state.stopReason = 'Сервер был перезапущен во время работы';
+        state.stoppedAt = Date.now();
+      }
     }
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
+  }
+
+  function sendNotice(text) {
+    try { void notify?.(text); } catch {}
   }
 
   let activeChild = null;
@@ -533,6 +545,13 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
               captcha: parsed.captcha,
               failed: parsed.failed,
             });
+            if (parsed.live.length) {
+              sendNotice(`🟢 Новые LIVE бэклинки (${parsed.live.length}):\n` + parsed.live.map(l => `• ${l.domain} — ${l.url}`).join('\n'));
+            }
+            if (cycleNumber % 10 === 0) {
+              const s = computeStats();
+              sendNotice(`⚡ Авто-бэклинки (цикл #${cycleNumber}):\n🟢 LIVE: ${s.live} · 📤 Отправлено: ${s.submitted} · 🧩 CAPTCHA: ${s.captcha}`);
+            }
             if (cycleNumber % 6 === 0 && !state.stopping) {
               void verifyLiveLinks().catch(() => {});
             }
@@ -579,6 +598,10 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
       state.currentCycle = null;
       state.stoppedAt = Date.now();
       if (!state.stopReason) state.stopReason = 'Остановлено';
+      if (state.stopReason !== 'Остановлено пользователем') {
+        const s = computeStats();
+        sendNotice(`⏹ Ночной агент остановлен: ${state.stopReason}\nЦиклов: ${state.cyclesDone} · 🟢 LIVE: ${s.live} · 📤 Отправлено: ${s.submitted} · 🧩 CAPTCHA: ${s.captcha}`);
+      }
       save();
     }
   }
@@ -751,7 +774,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
         const list = await res.json();
         const real = (Array.isArray(list) ? list : [])
           .filter(item => item?.type === 'page' && item.url && item.url !== 'about:blank' && !item.url.startsWith('devtools://') && !item.url.startsWith('chrome://'))
-          .map(item => ({ title: String(item.title || item.url).slice(0, 100), url: String(item.url) }));
+          .map(item => ({ id: String(item.id || ''), title: String(item.title || item.url).slice(0, 100), url: String(item.url) }));
         chromeTabs = { connected: true, count: real.length, max: MAX_OPEN_CAPTCHA_TABS, pages: real };
       }
     } catch {}
@@ -780,8 +803,38 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
       const n = Number(input.cycleTimeoutMinutes);
       if (Number.isInteger(n) && n >= 2 && n <= 30) state.cycleTimeoutMinutes = n;
     }
+    if (typeof input.autoResume === 'boolean') {
+      state.autoResume = input.autoResume;
+    }
     save();
     return snapshot();
+  }
+
+  async function closeChromeTab(targetId) {
+    const clean = String(targetId || '').trim();
+    if (!clean || !/^[A-Za-z0-9_-]{4,120}$/.test(clean)) return snapshotWithChrome();
+    try {
+      await fetch(`${PERSISTENT_CHROME_URL}/json/close/${encodeURIComponent(clean)}`, { signal: AbortSignal.timeout(2000) });
+    } catch {}
+    return snapshotWithChrome();
+  }
+
+  async function closeAllChromeTabs() {
+    try {
+      const res = await fetch(`${PERSISTENT_CHROME_URL}/json/list`, { signal: AbortSignal.timeout(2000) });
+      if (res.ok) {
+        const list = await res.json();
+        const pages = (Array.isArray(list) ? list : []).filter(item => item?.type === 'page' && item.url && !item.url.startsWith('devtools://'));
+        const nonBlank = pages.filter(p => p.url !== 'about:blank' && !p.url.startsWith('chrome://'));
+        if (nonBlank.length && nonBlank.length === pages.length) {
+          await fetch(`${PERSISTENT_CHROME_URL}/json/new?about:blank`, { method: 'PUT', signal: AbortSignal.timeout(2000) }).catch(() => {});
+        }
+        for (const p of nonBlank) {
+          if (p.id) await fetch(`${PERSISTENT_CHROME_URL}/json/close/${encodeURIComponent(p.id)}`, { signal: AbortSignal.timeout(1500) }).catch(() => {});
+        }
+      }
+    } catch {}
+    return snapshotWithChrome();
   }
 
   function requeueCaptchaBatch(limit = MAX_OPEN_CAPTCHA_TABS) {
@@ -819,6 +872,12 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
     return { added, state: snapshot() };
   }
 
+  if (shouldAutoResume) {
+    setTimeout(() => {
+      try { start(); } catch {}
+    }, 5000).unref();
+  }
+
   return {
     snapshot,
     snapshotWithChrome,
@@ -831,6 +890,8 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
     requeueCaptchaBatch,
     seedDirectories,
     verifyLiveLinks,
+    closeChromeTab,
+    closeAllChromeTabs,
     exportCsv,
     defaultGoal: DEFAULT_GOAL,
   };
