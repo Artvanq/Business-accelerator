@@ -77,14 +77,14 @@
     <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav-wrap" data-i18n="sections">Розділи</button>
 
     <div id="sidebar-nav-wrap" class="sidebar-nav-wrap">
-      <button id="open-autonomous" class="nav-home active auto-sidebar-btn" type="button">⚡ <span>Авто-бэклинки</span> <span id="autonomous-live-badge" class="auto-live-badge" hidden></span></button>
+      <button id="open-autonomous" class="nav-home auto-sidebar-btn" type="button">⚡ <span>Авто-бэклинки</span> <span id="autonomous-live-badge" class="auto-live-badge" hidden></span></button>
+      <button id="nav-home" class="nav-home" type="button">📋 <span data-i18n="navHome">Задачи</span></button>
       <button id="open-outreach" class="nav-home" type="button">🔗 <span>База ссылок и аутрич</span></button>
       <button id="open-business" class="nav-home" type="button">🏢 <span>Профиль бизнеса (NAP)</span></button>
       <button id="open-settings" class="nav-home" type="button">🔑 <span>Настройки ИИ / CLI</span></button>
       <button id="open-chat-sidebar" class="nav-home" type="button">💬 <span>ИИ-чат</span></button>
 
       <div hidden aria-hidden="true">
-        <button id="nav-home" type="button">Задачи</button>
         <button id="open-promo" type="button"></button>
         <button id="open-keywords" type="button"></button>
         <button id="open-ai-visibility" type="button"></button>
@@ -130,7 +130,7 @@
   </aside>
 
   <header class="top">
-    <button id="page-back" class="page-back" type="button" hidden aria-label="Назад">←</button>
+    <button id="page-back" class="page-back" type="button" aria-label="Назад">←</button>
     <div class="page-title">
       <h1 id="hub-heading">⚡ Автоматизация бэклинков (24/7)</h1>
       <p id="hub-hint">Полный автомат: поиск площадок → сабмит в Chrome → проверка LIVE · без расписаний</p>
@@ -283,9 +283,9 @@
       </div>
     </section>
 
-    <section id="metrics" class="grid kpis" aria-label="Task summary" hidden></section>
+    <section id="metrics" class="grid kpis" aria-label="Task summary" data-task-workspace hidden></section>
 
-    <section class="board card" aria-labelledby="queue" hidden>
+    <section class="board card" aria-labelledby="queue" data-task-workspace hidden>
       <div class="toolbar board-toolbar">
         <h2 id="queue" data-i18n="taskQueue">Черга задач</h2>
         <div class="row">
@@ -330,7 +330,7 @@
       </div>
       <ul id="tasks"></ul>
     </section>
-    <details class="business-summary" hidden>
+    <details class="business-summary" data-task-workspace hidden>
       <summary data-i18n="businessSummary">Сводка бизнеса</summary>
       <section class="card portfolio-hero" id="business-hero" aria-label="Бізнес-зведення">
         <div class="hero-top">

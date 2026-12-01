@@ -114,6 +114,7 @@ const originalClose = HTMLDialogElement.prototype.close;
 let current = null;
 let lastOpener = null;
 let routingFromHistory = false;
+let workspace = 'autonomous';
 
 document.addEventListener('click', e => {
   const opener = e.target.closest?.('[id^="open-"]');
@@ -128,11 +129,26 @@ function groupLabelFor(route) {
 }
 function markActive(route) {
   for (const b of $$('.sidebar [id^="open-"], #nav-home')) b.removeAttribute('aria-current');
-  const active = route ? $('#open-' + route) : $('#nav-home');
+  const active = route ? $('#open-' + route) : $(workspace === 'tasks' ? '#nav-home' : '#open-autonomous');
   active?.setAttribute('aria-current', 'page');
   const group = active?.closest('details.nav-group');
   if (group) group.open = true;
-  requestAnimationFrame(() => active?.scrollIntoView({ block: 'nearest' }));
+}
+function renderWorkspace() {
+  const tasksSelected = workspace === 'tasks';
+  main.dataset.workspace = workspace;
+  $('#automation-hub').hidden = tasksSelected;
+  for (const section of main.querySelectorAll('[data-task-workspace]')) section.hidden = !tasksSelected;
+  $('#heading').textContent = tasksSelected ? navT('navHome') : $('#open-autonomous > span').textContent;
+  $('#page-hint').textContent = tasksSelected ? navT('pageHintHome') : '';
+  markActive(null);
+  window.bizRender?.();
+}
+function syncWorkspaceAddress() {
+  const hash = workspace === 'tasks' ? '#/tasks' : '';
+  if (!routingFromHistory && location.hash !== hash) {
+    history.pushState({}, '', location.pathname + location.search + hash);
+  }
 }
 function setHeader(dlg) {
   const h2 = dlg.querySelector('h2');
@@ -168,21 +184,26 @@ function onPageClosed(dlg) {
   if (current !== dlg || dlg.open) return;
   current = null;
   document.body.classList.remove('page-mode');
-  markActive(null);
-  $('#page-hint').textContent = navT('pageHintHome');
-  window.bizRender?.();
-  if (!routingFromHistory && location.hash.startsWith('#/')) history.pushState({}, '', location.pathname + location.search);
+  renderWorkspace();
+  syncWorkspaceAddress();
 }
 for (const dlg of $$('dialog.modal')) {
   if (KEEP_MODAL.has(dlg.id)) continue;
   dlg.addEventListener('close', () => onPageClosed(dlg));
 }
 
-function goHome(areaKey) {
-  if (current) current.close();
+function goHome(areaKey, nextWorkspace = 'tasks') {
+  lastOpener = null;
+  const previous = current;
+  current = null;
+  previous?.close();
+  document.body.classList.remove('page-mode');
+  workspace = nextWorkspace;
   if (areaKey !== undefined) $(`#areas button[data-area="${areaKey}"]`)?.click();
-  markActive(null);
+  renderWorkspace();
+  syncWorkspaceAddress();
   closeMobileNav();
+  window.scrollTo({ top: 0 });
 }
 window.bizGoHome = goHome;
 $('#nav-home')?.addEventListener('click', () => goHome(''));
@@ -190,7 +211,7 @@ $('#page-back')?.addEventListener('click', () => { if (current) current.close();
 $('#areas')?.addEventListener('click', () => { if (current) current.close(); markActive(null); });
 
 function openRoute(route) {
-  const opener = document.getElementById('open-' + route);
+  const opener = route === 'tasks' ? $('#nav-home') : document.getElementById('open-' + route);
   if (!opener) return false;
   routingFromHistory = true;
   try { opener.click(); } finally { routingFromHistory = false; }
@@ -205,7 +226,8 @@ window.addEventListener('popstate', () => {
   if (route && current && routeOf(current) === route) return;
   if (route && openRoute(route)) return;
   if (location.hash.startsWith('#/')) history.replaceState({}, '', location.pathname + location.search);
-  if (current) current.close();
+  routingFromHistory = true;
+  try { goHome(undefined, 'autonomous'); } finally { routingFromHistory = false; }
 });
 
 document.addEventListener('keydown', e => {
@@ -264,7 +286,7 @@ function applyShellLang() {
   for (const btn of $$('dialog.modal > header button[id^="close"], dialog.modal header button[id^="close"]')) btn.textContent = navT('close');
   for (const btn of $$('#areas button')) { const v = window.bizAreaLabel(btn.dataset.area ?? ''); if (v) btn.textContent = v; }
   const cmd = $('#cmd-input'); if (cmd) cmd.placeholder = navT('cmdPlaceholder');
-  if (current) setHeader(current); else { $('#page-hint').textContent = navT('pageHintHome'); window.bizRender?.(); }
+  if (current) setHeader(current); else renderWorkspace();
   renderRecent();
 }
 window.addEventListener('biz:lang', applyShellLang);
@@ -272,7 +294,6 @@ window.addEventListener('biz:lang', applyShellLang);
 applyShellLang();
 
 /* ---------- Open the page from the address on load ---------- */
-markActive(null);
 if (location.hash.startsWith('#/')) setTimeout(() => {
   const route = addressRoute();
   if (route && openRoute(route)) return;

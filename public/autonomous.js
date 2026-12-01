@@ -593,10 +593,12 @@ filterTabs?.addEventListener('click', e => {
 });
 
 sidebarBtn?.addEventListener('click', () => {
+  window.bizGoHome?.(undefined, 'autonomous');
   document.querySelector('#automation-hub')?.scrollIntoView({ behavior: 'smooth' });
 });
 
 window.openAutonomousAgent = async (prefillGoal) => {
+  window.bizGoHome?.(undefined, 'autonomous');
   await refresh();
   if (prefillGoal && goalInput && !lastState?.running) goalInput.value = prefillGoal;
   document.querySelector('#automation-hub')?.scrollIntoView({ behavior: 'smooth' });

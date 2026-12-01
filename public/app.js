@@ -168,7 +168,9 @@ function render() {
   const locale = window.BIZ_LANG ?? 'ru';
   const taskDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   for (const button of nav.children) button.setAttribute('aria-current', button.dataset.area === area ? 'page' : 'false');
-  if (!document.body.classList.contains('page-mode')) get('#heading').textContent = window.bizAreaLabel?.(area) ?? areas[area] ?? 'Overview';
+  if (!document.body.classList.contains('page-mode') && get('#main-workspace').dataset.workspace === 'tasks') {
+    get('#heading').textContent = window.bizAreaLabel?.(area) ?? areas[area] ?? 'Overview';
+  }
   const scoped = tasks.filter(task => !area || task.area === area);
   const now = Date.now();
   const attention = new Map(scoped.map(task => [task.id, attentionReason(task, now)]).filter(([, reason]) => reason));
