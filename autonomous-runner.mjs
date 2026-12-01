@@ -1,7 +1,83 @@
-import { spawn } from 'node:child_process';
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cliProviders, detectCliProvider } from './ai-cli.mjs';
+
+const PERSISTENT_CHROME_PORT = 9222;
+const PERSISTENT_CHROME_URL = `http://127.0.0.1:${PERSISTENT_CHROME_PORT}`;
+const MAX_OPEN_CAPTCHA_TABS = 10;
+
+function findChromeExecutable() {
+  if (process.platform === 'win32') {
+    for (const root of [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]) {
+      if (!root) continue;
+      const candidate = join(root, 'Google', 'Chrome', 'Application', 'chrome.exe');
+      if (existsSync(candidate)) return candidate;
+    }
+    return '';
+  }
+  for (const bin of ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']) {
+    if (existsSync(bin)) return bin;
+  }
+  return '';
+}
+
+async function getChromePages() {
+  try {
+    const res = await fetch(`${PERSISTENT_CHROME_URL}/json/list`, { signal: AbortSignal.timeout(2000) });
+    if (!res.ok) return null;
+    const list = await res.json();
+    if (!Array.isArray(list)) return [];
+    return list.filter(item => item?.type === 'page' && item.url && !item.url.startsWith('devtools://'));
+  } catch {
+    return null;
+  }
+}
+
+let agyMcpConfigured = false;
+function ensureAgyBrowserUrlMcp() {
+  if (agyMcpConfigured) return;
+  const { installed, path } = detectCliProvider('agy-cli');
+  if (!installed) return;
+  try {
+    const list = spawnSync(path, ['mcp', 'list'], { encoding: 'utf8', windowsHide: true, timeout: 10_000 });
+    const out = (list.stdout || '') + '\n' + (list.stderr || '');
+    if (!out.includes(`--browserUrl=${PERSISTENT_CHROME_URL}`) && !out.includes(`--browserUrl ${PERSISTENT_CHROME_URL}`)) {
+      spawnSync(path, ['mcp', 'remove', 'chrome-devtools'], { windowsHide: true, timeout: 10_000 });
+      spawnSync(path, ['mcp', 'add', 'chrome-devtools', '--', 'npx', '-y', 'chrome-devtools-mcp@latest', `--browserUrl=${PERSISTENT_CHROME_URL}`], {
+        windowsHide: true,
+        timeout: 15_000,
+      });
+    }
+    agyMcpConfigured = true;
+  } catch {}
+}
+
+async function ensurePersistentChrome(profileDir) {
+  ensureAgyBrowserUrlMcp();
+  let pages = await getChromePages();
+  if (pages !== null) return pages;
+
+  const chromePath = findChromeExecutable();
+  if (!chromePath) return [];
+  mkdirSync(profileDir, { recursive: true });
+  const child = spawn(chromePath, [
+    `--remote-debugging-port=${PERSISTENT_CHROME_PORT}`,
+    `--user-data-dir=${profileDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    'about:blank',
+  ], { detached: true, stdio: 'ignore' });
+  child.unref();
+
+  for (let i = 0; i < 20; i++) {
+    await new Promise(r => setTimeout(r, 300));
+    pages = await getChromePages();
+    if (pages !== null) return pages;
+  }
+  return [];
+}
 
 const DEFAULT_GOAL = [
   'ПОЛНЫЙ АВТОМАТ: создавай качественные немецкие бэклинки для https://www.clean-riesa.de/ (TF Clean, Riesa, Sachsen — Gebäudereinigung, Wohnungsreinigung, Fensterreinigung, Entrümpelung, Renovierung, Malerarbeiten; тел. 03525 7790796; email info@clean-riesa.de).',
@@ -119,6 +195,7 @@ function isTransient503(text) {
 
 export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite }) {
   const file = fileURLToPath(new URL('autonomous-runner.json', folder));
+  const chromeProfileDir = fileURLToPath(new URL('agent-chrome/', folder));
   const temp = file + '.tmp';
 
   let state = {
@@ -198,7 +275,7 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
     };
   }
 
-  function buildCyclePrompt(cycleNumber) {
+  function buildCyclePrompt(cycleNumber, openTabsCount = 0) {
     const business = getBusiness?.() || {};
     const existingOutreach = (getOutreach?.() || []).map(item => item.domain).filter(Boolean);
     const seenDomains = new Set([
@@ -219,6 +296,10 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
     const recentSummary = state.history.slice(0, 5).map(h =>
       `Цикл #${h.number} (${h.status}): ${h.summary || h.error || 'нет сводки'}`
     ).join('\n');
+
+    const tabRule = openTabsCount < MAX_OPEN_CAPTCHA_TABS
+      ? `- PERSISTENT CHROME TAB RULE (currently ${openTabsCount}/${MAX_OPEN_CAPTCHA_TABS} open tabs): When you fill out a directory form and hit a CAPTCHA, LEAVE THAT TAB OPEN with all form fields filled so the user can click "I'm not a robot" + Submit later! Use new_page to open a fresh tab for the next site. For sites that succeeded (submitted/live) or failed/paid, CLOSE their tab (close_page) so only filled CAPTCHA tabs stay open (keep total open tabs <= ${MAX_OPEN_CAPTCHA_TABS}).`
+      : `- PERSISTENT CHROME TAB RULE (LIMIT REACHED: ${openTabsCount}/${MAX_OPEN_CAPTCHA_TABS} open tabs): Do NOT leave any additional CAPTCHA tabs open — record them in "captcha" and close_page so Chrome does not run out of memory. Prefer finding open German directories WITHOUT CAPTCHA.`;
 
     return [
       `AUTONOMOUS OVERNIGHT BACKLINK AGENT — CYCLE #${cycleNumber}`,
@@ -248,24 +329,30 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, recordSite 
       '- Act IMMEDIATELY right now in FULL AUTO mode. Do NOT suggest schedules, do NOT ask questions.',
       '- Use chrome-devtools MCP tools directly to open pages, inspect forms, fill fields, and submit.',
       '- NEVER bypass CAPTCHAs, proof-of-work, or paywalls. If a site requires CAPTCHA, login, SMS, or payment, record it in "captcha" and immediately move to the next site.',
+      tabRule,
       '- Process 2 to 3 sites in this cycle, then finish cleanly with ONE fenced ```runner-json``` block:',
       '```runner-json',
-      '{"live":[{"domain":"example.de","url":"https://example.de/firm/tf-clean","note":"Ссылка опубликована и видна на странице"}],"submitted":[{"domain":"dir.de","url":"https://dir.de/submit","note":"Форма отправлена на модерацию"}],"captcha":[{"domain":"cap.de","url":"https://cap.de/eintragen","note":"reCAPTCHA / требует ручного входа"}],"failed":[{"domain":"paid.de","url":"https://paid.de","note":"Только платно / сайт не работает"}],"summary":"Краткий отчёт на русском за цикл"}',
+      '{"live":[{"domain":"example.de","url":"https://example.de/firm/tf-clean","note":"Ссылка опубликована и видна на странице"}],"submitted":[{"domain":"dir.de","url":"https://dir.de/submit","note":"Форма отправлена на модерацию"}],"captcha":[{"domain":"cap.de","url":"https://cap.de/eintragen","note":"Форма заполнена, вкладка оставлена открытой для CAPTCHA"}],"failed":[{"domain":"paid.de","url":"https://paid.de","note":"Только платно / сайт не работает"}],"summary":"Краткий отчёт на русском за цикл"}',
       '```',
     ].join('\n');
   }
 
-  function runSingleCycle(cycleNumber) {
+  async function runSingleCycle(cycleNumber) {
     const providerId = cliProviders[state.provider] ? state.provider : 'agy-cli';
     const meta = cliProviders[providerId];
     const { installed, path } = detectCliProvider(providerId);
     if (!installed) {
-      return Promise.reject(new Error(`${meta.label} не найден в PATH`));
+      throw new Error(`${meta.label} не найден в PATH`);
+    }
+    let openTabsCount = 0;
+    if (providerId === 'agy-cli') {
+      const pages = await ensurePersistentChrome(chromeProfileDir);
+      openTabsCount = pages.filter(p => p.url && p.url !== 'about:blank' && !p.url.startsWith('chrome://')).length;
     }
     const modelToUse = (state.model && /^[a-zA-Z0-9_.:-]{1,120}$/.test(state.model))
       ? state.model
       : meta.defaultModel;
-    const prompt = buildCyclePrompt(cycleNumber);
+    const prompt = buildCyclePrompt(cycleNumber, openTabsCount);
     const timeoutMs = Math.max(2, Math.min(30, Number(state.cycleTimeoutMinutes) || 12)) * 60_000;
 
     let args;

@@ -9,8 +9,9 @@ if errorlevel 1 (
   timeout /t 2 /nobreak >nul
 )
 
-:: 2. Configure agy chrome-devtools MCP in self-managed mode (no port 9222, no Zulassen popup)
-powershell -NoProfile -Command "$agy = (Get-Command agy -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if (-not $agy) { $f = Join-Path $env:LOCALAPPDATA 'agy\bin\agy.exe'; if (Test-Path $f) { $agy = $f } }; if ($agy) { $list = (& $agy mcp list 2>&1) -join \"`n\"; if ($list -notmatch 'chrome-devtools' -or $list -match '--autoConnect|--browserUrl') { & $agy mcp remove chrome-devtools 2>$null | Out-Null; & $agy mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest 2>$null | Out-Null } }"
+:: 2. Start persistent Agent Chrome on port 9222 (dedicated profile, no Zulassen popup) & connect chrome-devtools MCP
+powershell -NoProfile -Command "$up = Test-NetConnection 127.0.0.1 -Port 9222 -InformationLevel Quiet -WarningAction SilentlyContinue; if (-not $up) { $chrome = @(\"$env:PROGRAMFILES\Google\Chrome\Application\chrome.exe\",\"${env:PROGRAMFILES(X86)}\Google\Chrome\Application\chrome.exe\",\"$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe\") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1; if ($chrome) { $prof = Join-Path '%~dp0' 'data\agent-chrome'; New-Item -ItemType Directory -Force -Path $prof | Out-Null; Start-Process $chrome -ArgumentList '--remote-debugging-port=9222',\"--user-data-dir=$prof\",'--no-first-run','--no-default-browser-check','about:blank' } }"
+powershell -NoProfile -Command "$agy = (Get-Command agy -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if (-not $agy) { $f = Join-Path $env:LOCALAPPDATA 'agy\bin\agy.exe'; if (Test-Path $f) { $agy = $f } }; if ($agy) { $list = (& $agy mcp list 2>&1) -join \"`n\"; if ($list -notmatch 'chrome-devtools' -or $list -notmatch '--browserUrl=http://127\.0\.0\.1:9222') { & $agy mcp remove chrome-devtools 2>$null | Out-Null; & $agy mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest --browserUrl=http://127.0.0.1:9222 2>$null | Out-Null } }"
 
 :: 3. Open Business OS in default browser
 start "" "http://127.0.0.1:4173"
