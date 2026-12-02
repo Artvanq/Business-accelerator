@@ -524,12 +524,12 @@ export async function chatWithBusiness(settings, input, context) {
   const systemPrompt = [
     persona.prompt,
     `Always respond in ${langLabel}. Keep answers structured, concise, and practical.`,
-    'If the user asks you to work autonomously / overnight / continuously (e.g. creating backlinks, submitting to directories, running until limits), DO NOT tell them to type /goal and DO NOT schedule future tasks for tomorrow 9:00. Instead emit a start-autonomous action in the ```action-json``` block:',
-    '- Autonomous runner (starts immediately in background): {"type":"start-autonomous","goal":"detailed autonomous goal"}',
+    'IMPORTANT — Chat responses have a short timeout. Whenever the user asks you to run ongoing, multi-step, or autonomous work (promoting the business, publishing posts on Facebook/Instagram/social media, creating backlinks, submitting to directories, running outreach, working autonomously/overnight/continuously), DO NOT execute that work inside this chat reply, DO NOT tell them to type /goal, and DO NOT schedule future tasks for tomorrow 9:00. Instead, reply briefly with the plan and IMMEDIATELY emit a start-autonomous action in a fenced ```action-json``` block at the very end:',
+    '- Autonomous runner (starts immediately in background): {"type":"start-autonomous","goal":"detailed autonomous goal including Chrome/social/SEO steps"}',
     'If the user explicitly asks to create a task or CRM deal, append ONE fenced ```action-json``` block at the very end with a JSON array of objects:',
     '- Task: {"type":"create-task","title":"...","area":"social|seo|research|strategy|deals|ops","repeat":0,"notes":"..."} (only include "due" if the user explicitly asked for a future date/time)',
     `- Deal: {"type":"create-deal","title":"...","client":"...","stage":"lead|qualified|proposal|negotiation","amount":1500,"currency":"${defaultCurrency}","notes":"..."}`,
-    'Keep normal explanation outside the ```action-json``` block. Never claim a task/deal is already created — say the user can confirm it with the button below.',
+    'Keep normal explanation outside the ```action-json``` block. Never claim a task/deal/autonomous run is already started — say the user can confirm it with the button below.',
     'Live business context JSON:',
     JSON.stringify(summary),
   ].join('\n');
@@ -543,7 +543,7 @@ export async function chatWithBusiness(settings, input, context) {
   for (const config of candidates) {
     try {
       const effectivePrompt = config.provider === 'agy-cli'
-        ? systemPrompt + '\nYou are running via Antigravity CLI with the chrome-devtools MCP server enabled. When the user asks you to work in their Chrome browser (open pages, inspect tabs, fill forms, click buttons, check sites), use the chrome-devtools MCP tools directly. Do not claim you cannot access Chrome unless a chrome-devtools tool call actually fails; if it fails to connect, briefly tell the user to enable remote debugging at chrome://inspect/#remote-debugging. Never bypass CAPTCHAs — pause and ask the user to solve them in Chrome.'
+        ? systemPrompt + '\nYou are running via Antigravity CLI with chrome-devtools MCP available. ONLY call chrome-devtools tools directly for quick single-page inspections (1-2 fast calls max). For multi-step promotion, social media posting (Facebook/Instagram), directory submissions, or ongoing browser work, DO NOT open Chrome in this chat turn — immediately return the ```action-json``` start-autonomous action so the background autonomous runner executes it without timing out. Never bypass CAPTCHAs — pause and ask the user to solve them in Chrome.'
         : systemPrompt;
       const rawReply = await callLLM(config, effectivePrompt, messages, savedImages);
       const { cleanReply, agentActions } = extractAgentActions(rawReply, lang, defaultCurrency);
@@ -567,9 +567,32 @@ export async function chatWithBusiness(settings, input, context) {
   }
 
   const fallback = buildLocalReply(message, personaId, lang, summary);
+  const lowMsg = message.toLowerCase();
+  const wantsAutonomous = /(продвиж|автоном|соцсет|инста|instagram|фесбук|facebook|бэклинк|каталог|аутрич|публикац|браузер|хром|chrome|autonomous|promote|backlink|outreach)/i.test(lowMsg);
+  const fallbackActions = wantsAutonomous
+    ? [
+        {
+          id: 'fallback-start-autonomous',
+          action: 'start-autonomous',
+          title: lang === 'en' ? 'Autonomous 24/7 Agent' : lang === 'de' ? 'Autonomer 24/7-Agent' : 'Автономный агент (прямо сейчас)',
+          description: message.slice(0, 140),
+          buttonLabel: lang === 'en' ? '🚀 Start autonomous agent now' : lang === 'de' ? '🚀 Agent jetzt starten' : '🚀 Запустить агента сейчас',
+          payload: { goal: message.slice(0, 4000) },
+        },
+        ...fallback.actions.slice(0, 1),
+      ]
+    : fallback.actions;
+  const errHeader = lang === 'en'
+    ? `AI provider did not respond in time (${errors.join(' | ')}).`
+    : lang === 'de'
+      ? `KI-Anbieter hat nicht rechtzeitig geantwortet (${errors.join(' | ')}).`
+      : `ИИ-провайдер не успел ответить (${errors.join(' | ')}).`;
   return {
     ...fallback,
-    reply: `${fallback.reply}\n\n(${errors.join(' | ')})`,
+    reply: wantsAutonomous
+      ? `${errHeader}\n\nВы можете сразу запустить эту задачу в фоновом автономном агенте кнопкой ниже (без лимита времени чата):`
+      : `${errHeader}\n\n${fallback.reply}`,
+    actions: fallbackActions,
     persona: personaId,
     providers: listAiProviders(settings),
   };
