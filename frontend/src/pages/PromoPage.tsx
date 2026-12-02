@@ -9,6 +9,9 @@ import {
   RefreshCw,
   ArrowUpRight,
   Bot,
+  Radar,
+  Play,
+  Save,
 } from 'lucide-react';
 import type { RouteId } from '../types';
 import { api } from '../lib/api';
@@ -18,11 +21,22 @@ import { useToast } from '../components/Toast';
 
 export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) {
   const toast = useToast();
-  const [tab, setTab] = useState<'keywords' | 'content' | 'outreach' | 'campaigns'>('keywords');
+  const [tab, setTab] = useState<'keywords' | 'content' | 'outreach' | 'campaigns' | 'growth'>('keywords');
   const [keywords, setKeywords] = useState<any[]>([]);
   const [content, setContent] = useState<any[]>([]);
   const [outreach, setOutreach] = useState<any[]>([]);
   const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [growth, setGrowth] = useState<any>(null);
+  const [growthCfg, setGrowthCfg] = useState({
+    auditEnabled: true,
+    leadsEnabled: true,
+    query: '',
+    location: '',
+    auditDays: 7,
+    leadDays: 7,
+    auditPathsText: '',
+  });
+  const [growthBusy, setGrowthBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
 
@@ -30,20 +44,34 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
   const [kwForm, setKwForm] = useState({ phrase: '', url: '', engine: 'google' });
 
   const [cpOpen, setCpOpen] = useState(false);
-  const [cpForm, setCpForm] = useState({ title: '', channel: 'blog', type: 'article', status: 'idea', keyword: '' });
+  const [cpForm, setCpForm] = useState({ title: '', channel: 'blog', type: 'article', status: 'idea', keyword: '', autoPrepare: true });
 
   async function loadAll() {
     setLoading(true);
-    const [kw, cp, out, cmp] = await Promise.all([
+    const [kw, cp, out, cmp, gr] = await Promise.all([
       api.get('/api/keywords').catch(() => ({ keywords: [] })),
       api.get('/api/content-plan').catch(() => ({ items: [] })),
       api.get('/api/outreach').catch(() => ({ items: [] })),
       api.get('/api/campaigns').catch(() => ({ campaigns: [] })),
+      api.get('/api/growth').catch(() => null),
     ]);
     setKeywords(kw.keywords || (Array.isArray(kw) ? kw : []));
     setContent(cp.items || (Array.isArray(cp) ? cp : []));
     setOutreach(out.items || out.prospects || (Array.isArray(out) ? out : []));
     setCampaigns(cmp.campaigns || (Array.isArray(cmp) ? cmp : []));
+    if (gr) {
+      setGrowth(gr);
+      const c = gr.config || {};
+      setGrowthCfg({
+        auditEnabled: Boolean(c.auditEnabled),
+        leadsEnabled: Boolean(c.leadsEnabled),
+        query: c.query || '',
+        location: c.location || '',
+        auditDays: Number(c.auditDays || 7),
+        leadDays: Number(c.leadDays || 7),
+        auditPathsText: Array.isArray(c.auditPaths) ? c.auditPaths.join('\n') : '',
+      });
+    }
     setLoading(false);
   }
 
@@ -92,13 +120,53 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
         type: cpForm.type,
         status: cpForm.status,
         keyword: cpForm.keyword.trim(),
+        autoPrepare: cpForm.autoPrepare,
       });
       toast('Материал добавлен в контент-план');
-      setCpForm({ title: '', channel: 'blog', type: 'article', status: 'idea', keyword: '' });
+      setCpForm({ title: '', channel: 'blog', type: 'article', status: 'idea', keyword: '', autoPrepare: true });
       setCpOpen(false);
       await loadAll();
     } catch (err: any) {
       toast(err.message, 'error');
+    }
+  }
+
+  async function saveGrowthConfig(e: React.FormEvent) {
+    e.preventDefault();
+    setGrowthBusy('save');
+    try {
+      const auditPaths = growthCfg.auditPathsText
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const updated = await api.put('/api/growth', {
+        auditEnabled: growthCfg.auditEnabled,
+        leadsEnabled: growthCfg.leadsEnabled,
+        query: growthCfg.query.trim(),
+        location: growthCfg.location.trim(),
+        auditDays: Number(growthCfg.auditDays) || 7,
+        leadDays: Number(growthCfg.leadDays) || 7,
+        auditPaths,
+      });
+      setGrowth(updated);
+      toast('Настройки авто-аудита и лидов сохранены');
+    } catch (err: any) {
+      toast(err.message, 'error');
+    } finally {
+      setGrowthBusy(null);
+    }
+  }
+
+  async function runGrowth(kind: 'audit' | 'leads') {
+    setGrowthBusy(kind);
+    try {
+      const updated = await api.post('/api/growth/run', { kind });
+      setGrowth(updated);
+      toast(kind === 'audit' ? 'SEO-аудит сайта выполнен' : 'Поиск B2B-лидов выполнен');
+    } catch (err: any) {
+      toast(err.message, 'error');
+    } finally {
+      setGrowthBusy(null);
     }
   }
 
@@ -126,6 +194,7 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
             ['keywords', `Ключи (${keywords.length})`, KeyRound],
             ['content', `Контент (${content.length})`, FileEdit],
             ['outreach', `Аутрич (${outreach.length})`, Link2],
+            ['growth', 'Авто-аудит и лиды', Radar],
             ['campaigns', `Кампании (${campaigns.length})`, Megaphone],
           ].map(([id, label, Icon]: any) => (
             <button
@@ -272,6 +341,157 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
             ))}
           </div>
         )
+      ) : tab === 'growth' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form onSubmit={saveGrowthConfig} className="lg:col-span-5 surface-card rounded-xl p-4 space-y-4 h-fit">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Настройки автопилота</h3>
+              <Button type="submit" variant="primary" size="sm" loading={growthBusy === 'save'}>
+                <Save className="w-3.5 h-3.5" /> Сохранить
+              </Button>
+            </div>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={growthCfg.auditEnabled}
+                  onChange={e => setGrowthCfg({ ...growthCfg, auditEnabled: e.target.checked })}
+                  className="rounded accent-emerald-500"
+                />
+                Еженедельный HTML/SEO-аудит сайта
+              </label>
+              <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={growthCfg.leadsEnabled}
+                  onChange={e => setGrowthCfg({ ...growthCfg, leadsEnabled: e.target.checked })}
+                  className="rounded accent-emerald-500"
+                />
+                Автопоиск B2B-лидов (Serper / DataForSEO)
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Запрос для лидов">
+                <input
+                  value={growthCfg.query}
+                  onChange={e => setGrowthCfg({ ...growthCfg, query: e.target.value })}
+                  placeholder="Hausverwaltung Immobilienmakler"
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="Локация">
+                <input
+                  value={growthCfg.location}
+                  onChange={e => setGrowthCfg({ ...growthCfg, location: e.target.value })}
+                  placeholder="Riesa, Sachsen"
+                  className={inputCls}
+                />
+              </Field>
+            </div>
+            <Field label="Страницы для аудита (по одной в строке)">
+              <textarea
+                rows={4}
+                value={growthCfg.auditPathsText}
+                onChange={e => setGrowthCfg({ ...growthCfg, auditPathsText: e.target.value })}
+                placeholder="/kontakt&#10;/blog"
+                className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-mono text-zinc-900 dark:text-zinc-100"
+              />
+            </Field>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={growthBusy === 'audit'}
+                onClick={() => void runGrowth('audit')}
+              >
+                <Play className="w-3.5 h-3.5" /> Запустить аудит сейчас
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={growthBusy === 'leads'}
+                onClick={() => void runGrowth('leads')}
+              >
+                <Play className="w-3.5 h-3.5" /> Найти B2B-лиды сейчас
+              </Button>
+            </div>
+          </form>
+
+          <div className="lg:col-span-7 space-y-4">
+            <div className="surface-card rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  Последний аудит страниц
+                </h3>
+                {growth?.audits?.[0]?.at && (
+                  <span className="text-xs text-zinc-500">{formatDate(growth.audits[0].at, true)}</span>
+                )}
+              </div>
+              {!(growth?.audits?.[0]?.pages?.length) ? (
+                <div className="py-6 text-center text-xs text-zinc-500">Аудит ещё не запускался</div>
+              ) : (
+                <div className="divide-y divide-zinc-100 dark:divide-white/[0.05] -mx-4 px-4">
+                  {growth.audits[0].pages.map((p: any, i: number) => (
+                    <div key={p.url || i} className="py-2.5 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">{p.url}</div>
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          {p.title || 'Без title'} · {p.loadMs ? `${p.loadMs} ms` : ''}
+                        </div>
+                        {Array.isArray(p.findings) && p.findings.length > 0 && (
+                          <div className="text-[11px] text-amber-500 mt-0.5">
+                            Проблемы: {p.findings.join('; ')}
+                          </div>
+                        )}
+                      </div>
+                      <Badge tone={p.status >= 200 && p.status < 300 ? 'emerald' : 'rose'}>
+                        HTTP {p.status || 'ERR'}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="surface-card rounded-xl p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Найденные B2B-лиды ({growth?.leads?.length || 0})
+              </h3>
+              {!(growth?.leads?.length) ? (
+                <div className="py-6 text-center text-xs text-zinc-500">
+                  Лидов пока нет — подключите Serper или DataForSEO в Настройках и нажмите «Найти B2B-лиды сейчас».
+                </div>
+              ) : (
+                <div className="max-h-64 overflow-y-auto divide-y divide-zinc-100 dark:divide-white/[0.05] -mx-4 px-4">
+                  {growth.leads.slice(0, 40).map((lead: any, i: number) => (
+                    <div key={lead.id || lead.url || i} className="py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                          {lead.name || lead.title || lead.domain}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          {lead.email || lead.phone || lead.url || '—'}
+                        </div>
+                      </div>
+                      {lead.url && (
+                        <a
+                          href={lead.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs text-emerald-500 hover:underline shrink-0"
+                        >
+                          Открыть
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       ) : campaigns.length === 0 ? (
         <EmptyState
           icon={<Megaphone className="w-5 h-5" />}

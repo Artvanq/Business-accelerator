@@ -168,6 +168,18 @@ const INTEGRATION_TEMPLATES: Array<{
     suggestedKey: 'API_KEY',
     hint: 'Ключ API_KEY, для боевой отправки установите test_mode: false',
   },
+  {
+    name: 'Serper',
+    params: { country: 'de', language: 'de' },
+    suggestedKey: 'API_KEY',
+    hint: 'Поиск B2B-лидов и SERP через serper.dev (ключ API_KEY)',
+  },
+  {
+    name: 'DataForSEO',
+    params: { login: '' },
+    suggestedKey: 'PASSWORD',
+    hint: 'SEO-аналитика и поиск B2B-лидов (параметр login + ключ PASSWORD)',
+  },
 ];
 
 export function SettingsPage({
@@ -210,10 +222,13 @@ export function SettingsPage({
   const [form, setForm] = useState({
     company: '',
     niche: '',
+    owner: '',
     website: '',
     email: '',
     phone: '',
     address: '',
+    region: '',
+    vatId: '',
     currency: 'EUR',
     summary: '',
   });
@@ -331,10 +346,13 @@ export function SettingsPage({
       setForm({
         company: business.company || '',
         niche: business.niche || business.industry || '',
+        owner: business.owner || '',
         website: business.website || '',
         email: business.email || '',
         phone: business.phone || '',
         address: business.address || '',
+        region: business.region || '',
+        vatId: business.vatId || '',
         currency: business.currency || 'EUR',
         summary: business.summary || '',
       });
@@ -976,6 +994,18 @@ export function SettingsPage({
           <Field label="Адрес">
             <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} className={inputCls} />
           </Field>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Владелец / Контактное лицо">
+              <input value={form.owner} onChange={e => setForm({ ...form, owner: e.target.value })} placeholder="Fotios Tsoulfas" className={inputCls} />
+            </Field>
+            <Field label="Регион">
+              <input value={form.region} onChange={e => setForm({ ...form, region: e.target.value })} placeholder="Landkreis Meißen, Sachsen" className={inputCls} />
+            </Field>
+            <Field label="USt-IdNr / ИНН (VAT ID)">
+              <input value={form.vatId} onChange={e => setForm({ ...form, vatId: e.target.value })} placeholder="DE338685782" className={inputCls} />
+            </Field>
+          </div>
 
           <Field label="Описание бизнеса (используется ИИ-советником и для генерации КП)">
             <textarea rows={4} value={form.summary} onChange={e => setForm({ ...form, summary: e.target.value })} className={textareaCls} />

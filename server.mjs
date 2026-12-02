@@ -605,7 +605,7 @@ const growth = growthAutomation(folder, {
   },
   audit: runOutreachChrome.audit,
 });
-const businessFields = ['company', 'industry', 'niche', 'country', 'language', 'currency', 'audience', 'website', 'email', 'phone', 'address', 'summary'];
+const businessFields = ['company', 'industry', 'niche', 'owner', 'country', 'region', 'language', 'currency', 'audience', 'website', 'email', 'phone', 'address', 'vatId', 'summary'];
 const path = fileURLToPath(new URL('tasks.json', folder));
 let tasks;
 try {
@@ -1256,6 +1256,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.url === '/api/autonomous/seed' && request.method === 'POST') {
       return json(response, 200, autonomous.seedDirectories());
+    }
+    if (request.url === '/api/autonomous/chrome/open' && request.method === 'POST') {
+      return json(response, 200, await autonomous.openChrome());
     }
     if (request.url === '/api/autonomous/chrome/close' && request.method === 'POST') {
       const input = await body(request);
@@ -3052,6 +3055,7 @@ server.listen(port, '127.0.0.1', () => {
   let nextContentCheck = 0;
   setInterval(() => {
     growth.tick();
+    autonomous.tick();
     try {
       const now = Date.now();
       if (now >= nextContentCheck) {

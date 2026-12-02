@@ -414,10 +414,15 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, getImapConf
       'BUSINESS PROFILE (NAP):',
       JSON.stringify({
         company: business.company || 'TF Clean (Clean Riesa)',
+        owner: business.owner || 'Fotios Tsoulfas',
         website: business.website || 'https://www.clean-riesa.de/',
-        email: regEmail,
+        email: business.email || regEmail,
+        phone: business.phone || '+49 3525 7790796',
+        address: business.address || 'Goethestraße 12, 01589 Riesa',
+        region: business.region || 'Landkreis Meißen, Sachsen',
+        vatId: business.vatId || '',
         directoryPassword: regPass,
-        industry: business.industry || 'Gebäudereinigung, Entrümpelung, Renovierung',
+        industry: business.industry || business.niche || 'Gebäudereinigung, Entrümpelung, Renovierung',
         country: business.country || 'DE',
         language: business.language || 'de',
         summary: business.summary || 'Reinigungsfirma in Riesa (Sachsen): Gebäudereinigung, Wohnungs- und Fensterreinigung, Entrümpelung, Renovierung und Malerarbeiten. Telefon: 03525 7790796, E-Mail: info@clean-riesa.de.',
@@ -1151,6 +1156,27 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, getImapConf
     return { added, state: snapshot() };
   }
 
+  let nextMailTickAt = 0;
+  let nextVerifyTickAt = 0;
+
+  async function openChrome() {
+    await ensurePersistentChrome(chromeProfileDir);
+    return snapshotWithChrome();
+  }
+
+  function tick(now = Date.now()) {
+    const imapCfg = getImapConfig?.();
+    if (imapCfg && !state.approvingMail && now >= nextMailTickAt) {
+      nextMailTickAt = now + 15 * 60_000;
+      void approvePendingEmails({ silent: true }).catch(() => {});
+    }
+    const hasCheckable = state.processedDomains.some(d => (d.status === 'submitted' || d.status === 'live') && d.url);
+    if (hasCheckable && !state.verifyingLive && now >= nextVerifyTickAt) {
+      nextVerifyTickAt = now + 12 * 3600_000;
+      void verifyLiveLinks().catch(() => {});
+    }
+  }
+
   if (shouldAutoResume) {
     setTimeout(() => {
       try { start(); } catch {}
@@ -1174,6 +1200,8 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, getImapConf
     getLatestMail,
     seedDirectories,
     verifyLiveLinks,
+    openChrome,
+    tick,
     closeChromeTab,
     closeAllChromeTabs,
     exportCsv,
