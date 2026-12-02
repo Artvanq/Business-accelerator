@@ -16,6 +16,26 @@ $previousPort = $env:BUSINESS_PORT
 $previousDataDirectory = $env:BUSINESS_DATA_DIR
 $restartCount = 0
 
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    & $nodePath -e "try { for (const name of Object.keys(require('./package.json').dependencies)) require.resolve(name) } catch { process.exitCode = 1 }"
+    if ($LASTEXITCODE -ne 0) {
+        $npm = Get-Command npm.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $npm) {
+            Write-Error 'npm is required to install Business OS dependencies. Install Node.js with npm and run this script again.'
+            exit 2
+        }
+        Write-Host 'Installing Business OS dependencies...'
+        & $npm.Source ci --omit=dev --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error 'Dependency installation failed. See the npm error above.'
+            exit 2
+        }
+    }
+} finally {
+    Pop-Location
+}
+
 try {
     $env:BUSINESS_PORT = [string] $Port
     if ($DataDirectory) {
