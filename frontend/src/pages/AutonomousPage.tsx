@@ -50,13 +50,13 @@ export function AutonomousPage({
       const s = await api.get('/api/autonomous');
       setState(s);
       onGlobalStatus(Boolean(s?.running));
-      if (!cfgLoaded && s?.config) {
+      if (!cfgLoaded && s) {
         setCfg({
-          provider: s.config.provider || 'agy-cli',
-          model: s.config.model || '',
-          maxCycles: Number(s.config.maxCycles || 0),
-          goal: s.config.goal || '',
-          autoRotate: Boolean(s.config.autoRotate),
+          provider: s.provider || s.config?.provider || 'agy-cli',
+          model: s.model || s.config?.model || '',
+          maxCycles: Number(s.maxCycles ?? s.config?.maxCycles ?? 0),
+          goal: s.goal || s.config?.goal || '',
+          autoRotate: Boolean(s.autoRotate ?? s.config?.autoRotate),
         });
         setCfgLoaded(true);
       }
@@ -67,7 +67,7 @@ export function AutonomousPage({
 
   useEffect(() => {
     void refresh();
-    const timer = setInterval(() => void refresh(), 4000);
+    const timer = setInterval(() => void refresh(), 2500);
     return () => clearInterval(timer);
   }, []);
 
@@ -84,13 +84,16 @@ export function AutonomousPage({
     }
   }
 
-  const domains: any[] = useMemo(() => {
-    const raw = state?.domains || {};
-    const list = Array.isArray(raw)
+  const allDomains: any[] = useMemo(() => {
+    const raw = state?.processedDomains ?? state?.domains ?? [];
+    return Array.isArray(raw)
       ? raw
       : Object.entries(raw).map(([domain, info]: any) => ({ domain, ...(info || {}) }));
+  }, [state]);
+
+  const domains: any[] = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return list
+    return allDomains
       .filter(item => {
         const st = (item.status || '').toLowerCase();
         if (filter !== 'all' && st !== filter) return false;
@@ -100,18 +103,24 @@ export function AutonomousPage({
         return true;
       })
       .sort((a, b) => (b.updatedAt || b.at || 0) - (a.updatedAt || a.at || 0));
-  }, [state, filter, search]);
+  }, [allDomains, filter, search]);
 
   const counts = useMemo(() => {
-    const raw = state?.domains || {};
-    const list = Array.isArray(raw) ? raw : Object.values(raw);
+    if (state?.stats) {
+      return {
+        live: Number(state.stats.live || 0),
+        submitted: Number(state.stats.submitted || 0),
+        captcha: Number(state.stats.captcha || 0),
+        failed: Number(state.stats.failed || 0),
+      };
+    }
     const c = { live: 0, submitted: 0, captcha: 0, failed: 0 };
-    for (const d of list as any[]) {
+    for (const d of allDomains) {
       const st = (d?.status || '').toLowerCase();
       if (st in c) (c as any)[st]++;
     }
     return c;
-  }, [state]);
+  }, [state, allDomains]);
 
   function copyNap() {
     const lines = [
@@ -126,7 +135,16 @@ export function AutonomousPage({
   }
 
   const running = Boolean(state?.running);
-  const chromePages = state?.chrome?.pages || [];
+  const chromeInfo = state?.chromeTabs || state?.chrome || null;
+  const chromePages = chromeInfo?.pages || [];
+  const queueList: string[] = Array.isArray(state?.priorityQueue)
+    ? state.priorityQueue
+    : Array.isArray(state?.queue)
+      ? state.queue
+      : [];
+  const currentCycle = state?.currentCycle || null;
+  const liveTail = currentCycle?.liveTail || state?.liveTail || '';
+  const historyList: any[] = Array.isArray(state?.history) ? state.history : [];
 
   return (
     <div className="space-y-5">
@@ -140,10 +158,13 @@ export function AutonomousPage({
           />
           <div>
             <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              {running ? 'Агент работает в автономном режиме' : 'Автономный раннер остановлен'}
+              {running
+                ? `Агент работает в автономном режиме${currentCycle?.number ? ` · Цикл #${currentCycle.number}` : ''}`
+                : 'Автономный раннер остановлен'}
             </div>
             <div className="text-xs text-zinc-500">
-              Chrome 9222: {state?.chrome?.connected ? `${chromePages.length} открытых вкладок` : 'не подключён'} · Очередь: {state?.queue?.length || 0}
+              Chrome 9222: {chromeInfo?.connected ? `${chromePages.length} открытых вкладок` : 'не подключён'} · Очередь: {queueList.length} · Циклов: {state?.cyclesDone || 0}
+              {!running && state?.stopReason ? ` · ${state.stopReason}` : ''}
             </div>
           </div>
         </div>
@@ -220,17 +241,28 @@ export function AutonomousPage({
         <KpiCard label="Отправлено" value={counts.submitted} icon={<Send className="w-4 h-4" />} tone="sky" />
         <KpiCard label="CAPTCHA" value={counts.captcha} icon={<ShieldAlert className="w-4 h-4" />} tone="amber" />
         <KpiCard label="Пропуск" value={counts.failed} icon={<XCircle className="w-4 h-4" />} tone="rose" />
-        <KpiCard label="В очереди" value={state?.queue?.length || 0} icon={<Globe className="w-4 h-4" />} tone="violet" />
+        <KpiCard label="В очереди" value={queueList.length} icon={<Globe className="w-4 h-4" />} tone="violet" />
       </div>
 
       {/* Live Output */}
-      {state?.liveTail && (
+      {(running || liveTail) && (
         <div className="surface-card rounded-xl p-4 space-y-2 border-emerald-500/25">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-500">
-            <Terminal className="w-3.5 h-3.5" /> Живой вывод агента
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-500">
+              <Terminal className="w-3.5 h-3.5" />
+              <span>
+                Живой ход работы агента
+                {currentCycle?.number ? ` (цикл #${currentCycle.number})` : ''}
+              </span>
+            </div>
+            {currentCycle?.startedAt && (
+              <span className="text-[11px] font-mono text-zinc-500">
+                старт: {new Date(currentCycle.startedAt).toLocaleTimeString('ru-RU')}
+              </span>
+            )}
           </div>
-          <pre className="text-[11px] font-mono text-zinc-300 bg-zinc-950 rounded-lg p-3 max-h-48 overflow-auto whitespace-pre-wrap leading-relaxed">
-            {state.liveTail}
+          <pre className="text-[11px] font-mono text-zinc-300 bg-zinc-950 rounded-lg p-3 max-h-56 overflow-auto whitespace-pre-wrap leading-relaxed">
+            {liveTail || 'Инициализация цикла и подключение к CLI-агенту…'}
           </pre>
         </div>
       )}
@@ -307,9 +339,9 @@ export function AutonomousPage({
                         <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
                           {d.domain}
                         </span>
-                        {d.liveUrl && (
+                        {(d.url || d.liveUrl) && (
                           <a
-                            href={d.liveUrl}
+                            href={d.url || d.liveUrl}
                             target="_blank"
                             rel="noreferrer"
                             className="text-emerald-500 hover:underline inline-flex items-center"
@@ -340,7 +372,11 @@ export function AutonomousPage({
           </div>
 
           <div className="surface-card rounded-xl p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Приоритетная очередь</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Приоритетная очередь ({queueList.length})
+              </h3>
+            </div>
             <textarea
               rows={3}
               value={enqueueText}
@@ -378,6 +414,97 @@ export function AutonomousPage({
                 <Sparkles className="w-3.5 h-3.5" /> + База DE (36)
               </Button>
             </div>
+            {queueList.length > 0 && (
+              <div className="max-h-36 overflow-y-auto divide-y divide-zinc-100 dark:divide-white/[0.05] pt-1">
+                {queueList.slice(0, 30).map(url => (
+                  <div key={url} className="py-1.5 flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-mono text-zinc-600 dark:text-zinc-300">{url}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void runAction(
+                          'q-rm-' + url,
+                          () => api.post('/api/autonomous/queue/remove', { url }),
+                          'Удалено из очереди'
+                        )
+                      }
+                      className="text-zinc-400 hover:text-rose-500 shrink-0 cursor-pointer"
+                      title="Удалить из очереди"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Cycle History Log */}
+          <div className="surface-card rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Журнал циклов ({historyList.length})
+              </h3>
+              {historyList.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={busy === 'clear'}
+                  onClick={() => runAction('clear', () => api.post('/api/autonomous/clear', {}), 'История очищена')}
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Очистить
+                </Button>
+              )}
+            </div>
+            {historyList.length === 0 ? (
+              <div className="py-6 text-center text-xs text-zinc-500">
+                Завершённых циклов пока нет — ход текущего цикла отображается в терминале выше.
+              </div>
+            ) : (
+              <div className="max-h-80 overflow-y-auto divide-y divide-zinc-100 dark:divide-white/[0.05] -mx-4 px-4">
+                {historyList.slice(0, 30).map((h: any, idx: number) => (
+                  <div key={`${h.number}-${h.finishedAt || idx}`} className="py-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                        <span>Цикл #{h.number}</span>
+                        <Badge
+                          tone={
+                            h.status === 'ok'
+                              ? 'emerald'
+                              : h.status === 'stopped'
+                                ? 'neutral'
+                                : 'rose'
+                          }
+                        >
+                          {h.status || 'done'}
+                        </Badge>
+                      </div>
+                      {h.finishedAt && (
+                        <span className="text-[11px] font-mono text-zinc-500">
+                          {new Date(h.finishedAt).toLocaleTimeString('ru-RU')}
+                        </span>
+                      )}
+                    </div>
+                    {h.summary && (
+                      <div className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">{h.summary}</div>
+                    )}
+                    {h.error && (
+                      <div className="text-[11px] font-mono text-rose-400 bg-rose-500/10 rounded px-2 py-1 whitespace-pre-wrap">
+                        {h.error}
+                      </div>
+                    )}
+                    {(h.live?.length || h.submitted?.length || h.captcha?.length || h.failed?.length) ? (
+                      <div className="flex flex-wrap gap-2 text-[11px] text-zinc-500">
+                        {h.live?.length > 0 && <span className="text-emerald-500">LIVE: {h.live.length}</span>}
+                        {h.submitted?.length > 0 && <span className="text-sky-500">Отправлено: {h.submitted.length}</span>}
+                        {h.captcha?.length > 0 && <span className="text-amber-500">CAPTCHA: {h.captcha.length}</span>}
+                        {h.failed?.length > 0 && <span className="text-rose-500">Пропуск: {h.failed.length}</span>}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
