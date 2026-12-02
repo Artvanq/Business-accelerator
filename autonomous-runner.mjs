@@ -42,23 +42,9 @@ async function getChromePages() {
   }
 }
 
-let agyMcpConfigured = false;
+let agyMcpConfigured = true;
 function ensureAgyBrowserUrlMcp() {
-  if (agyMcpConfigured) return;
-  const { installed, path } = detectCliProvider('agy-cli');
-  if (!installed) return;
-  try {
-    const list = spawnSync(path, ['mcp', 'list'], { encoding: 'utf8', windowsHide: true, timeout: 10_000 });
-    const out = (list.stdout || '') + '\n' + (list.stderr || '');
-    if (!out.includes(`--browserUrl=${PERSISTENT_CHROME_URL}`) && !out.includes(`--browserUrl ${PERSISTENT_CHROME_URL}`)) {
-      spawnSync(path, ['mcp', 'remove', 'chrome-devtools'], { windowsHide: true, timeout: 10_000 });
-      spawnSync(path, ['mcp', 'add', 'chrome-devtools', '--', 'npx', '-y', 'chrome-devtools-mcp@latest', `--browserUrl=${PERSISTENT_CHROME_URL}`], {
-        windowsHide: true,
-        timeout: 15_000,
-      });
-    }
-    agyMcpConfigured = true;
-  } catch {}
+  // Keep user's configured chrome-devtools MCP (--autoConnect) intact.
 }
 
 async function ensurePersistentChrome(profileDir) {
