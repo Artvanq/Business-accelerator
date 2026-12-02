@@ -4,7 +4,7 @@ const day = 86_400_000;
 const funnel = ['lead', 'qualified', 'proposal', 'negotiation', 'won'];
 
 export function dealAnalytics(deals, days, now = Date.now()) {
-  if (![0, 7, 30, 90].includes(days)) throw new Error('Invalid report period');
+  if (![0, 7, 30, 90, 365].includes(days)) throw new Error('Invalid report period');
   const since = days ? now - days * day : -Infinity;
   const cohort = deals.filter(deal => deal.createdAt >= since && deal.createdAt <= now);
   const stagesSummary = Object.fromEntries(Object.keys(stages).map(key => [key, {

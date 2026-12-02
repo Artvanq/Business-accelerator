@@ -85,7 +85,7 @@ export const CLIENT_STATUS_LABELS: Record<string, string> = {
   lead: 'Лид',
   active: 'Активный',
   vip: 'VIP',
-  inactive: 'Неактивный',
+  paused: 'На паузе',
   churned: 'Ушёл',
 };
 

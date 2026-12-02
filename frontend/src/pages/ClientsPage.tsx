@@ -20,7 +20,7 @@ const CLIENT_TONE: Record<string, BadgeTone> = {
   lead: 'sky',
   active: 'emerald',
   vip: 'violet',
-  inactive: 'amber',
+  paused: 'amber',
   churned: 'rose',
 };
 
@@ -153,21 +153,26 @@ export function ClientsPage({
   async function createProposal(e: React.FormEvent) {
     e.preventDefault();
     if (!pForm.title.trim()) return;
+    if (!pForm.client.trim()) {
+      toast('Укажите клиента для КП', 'error');
+      return;
+    }
     setSaving(true);
     try {
+      const qty = Math.max(1, Number(pForm.itemQty) || 1);
+      const price = Math.max(0, Number(pForm.itemPrice) || 0);
+      const amount = Math.round(qty * price * 100) / 100;
+      const scopeLine = pForm.itemDesc.trim()
+        ? `${pForm.itemDesc.trim()} × ${qty} (${price} ${pForm.currency})`
+        : '';
       await api.post('/api/proposals', {
         title: pForm.title.trim(),
         client: pForm.client.trim(),
         currency: pForm.currency,
         validUntil: pForm.validUntil || undefined,
         summary: pForm.summary.trim(),
-        items: [
-          {
-            description: pForm.itemDesc.trim() || 'Услуга',
-            qty: Number(pForm.itemQty) || 1,
-            price: Number(pForm.itemPrice) || 0,
-          },
-        ],
+        scope: scopeLine,
+        amount,
       });
       toast('Коммерческое предложение создано');
       setPropDrawer(false);
@@ -303,7 +308,14 @@ export function ClientsPage({
                         {c.deals?.length || 0}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-xs tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
-                        {formatCurrency(c.totalPaid || 0, 'EUR')}
+                        {(() => {
+                          const ltvMap = c.metrics?.ltvByCurrency;
+                          const entries = ltvMap && typeof ltvMap === 'object' ? Object.entries(ltvMap) : [];
+                          if (entries.length > 0) {
+                            return entries.map(([cur, val]) => formatCurrency(Number(val) || 0, cur)).join(' · ');
+                          }
+                          return formatCurrency(c.totalPaid || 0, 'EUR');
+                        })()}
                       </td>
                       <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                         {c.portalToken ? (
@@ -354,7 +366,7 @@ export function ClientsPage({
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-white/[0.05]">
                 <span className="font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
-                  {formatCurrency(p.total || 0, p.currency || 'EUR')}
+                  {formatCurrency(p.amount ?? p.total ?? 0, p.currency || 'EUR')}
                 </span>
                 <div className="flex items-center gap-2 text-xs">
                   {p.validUntil && <span className="text-zinc-500">до {formatDate(p.validUntil)}</span>}
@@ -445,7 +457,7 @@ export function ClientsPage({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Клиент">
-              <input value={pForm.client} onChange={e => setPForm({ ...pForm, client: e.target.value })} className={inputCls} />
+              <input required value={pForm.client} onChange={e => setPForm({ ...pForm, client: e.target.value })} className={inputCls} />
             </Field>
             <Field label="Действительно до">
               <input type="date" value={pForm.validUntil} onChange={e => setPForm({ ...pForm, validUntil: e.target.value })} className={inputCls} />

@@ -270,7 +270,13 @@ function AppInner() {
               onGlobalStatus={running => setAutonomous((prev: any) => ({ ...(prev || {}), running }))}
             />
           )}
-          {route === 'ai' && <AiAdvisorPage />}
+          {route === 'ai' && (
+            <AiAdvisorPage
+              onNavigate={navigate}
+              onReload={loadAll}
+              onQuickCreate={handleQuickAction}
+            />
+          )}
           {route === 'settings' && (
             <SettingsPage
               business={business}

@@ -428,12 +428,15 @@ const VALID_DEAL_STAGES = new Set(['lead', 'qualified', 'proposal', 'negotiation
 
 function extractAgentActions(rawReply, lang, defaultCurrency = 'USD') {
   const text = String(rawReply || '');
-  const re = /```action-json\s*([\s\S]*?)```/gi;
+  const re = /```(action-json|json)\s*([\s\S]*?)```/gi;
   const parsed = [];
+  const blocksToStrip = [];
   let match;
   while ((match = re.exec(text)) !== null) {
+    const fenceType = match[1].toLowerCase();
+    const beforeCount = parsed.length;
     try {
-      const json = JSON.parse(match[1].trim());
+      const json = JSON.parse(match[2].trim());
       const items = Array.isArray(json) ? json : [json];
       for (const item of items) {
         if (!item || typeof item !== 'object') continue;
@@ -481,8 +484,15 @@ function extractAgentActions(rawReply, lang, defaultCurrency = 'USD') {
         }
       }
     } catch {}
+    if (fenceType === 'action-json' || parsed.length > beforeCount) {
+      blocksToStrip.push(match[0]);
+    }
   }
-  const cleanReply = text.replace(re, '').trim();
+  let cleanReply = text;
+  for (const block of blocksToStrip) {
+    cleanReply = cleanReply.replace(block, '');
+  }
+  cleanReply = cleanReply.trim();
   return { cleanReply, agentActions: parsed.slice(0, 4) };
 }
 

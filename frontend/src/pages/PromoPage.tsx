@@ -27,10 +27,10 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
   const [syncing, setSyncing] = useState(false);
 
   const [kwOpen, setKwOpen] = useState(false);
-  const [kwForm, setKwForm] = useState({ keyword: '', targetUrl: '', engine: 'google' });
+  const [kwForm, setKwForm] = useState({ phrase: '', url: '', engine: 'google' });
 
   const [cpOpen, setCpOpen] = useState(false);
-  const [cpForm, setCpForm] = useState({ title: '', channel: 'blog', type: 'article', status: 'idea', targetKeyword: '' });
+  const [cpForm, setCpForm] = useState({ title: '', channel: 'blog', type: 'article', status: 'idea', keyword: '' });
 
   async function loadAll() {
     setLoading(true);
@@ -53,11 +53,15 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
 
   async function addKeyword(e: React.FormEvent) {
     e.preventDefault();
-    if (!kwForm.keyword.trim()) return;
+    if (!kwForm.phrase.trim()) return;
     try {
-      await api.post('/api/keywords', kwForm);
+      await api.post('/api/keywords', {
+        phrase: kwForm.phrase.trim(),
+        url: kwForm.url.trim(),
+        engine: kwForm.engine,
+      });
       toast('Ключевое слово добавлено');
-      setKwForm({ keyword: '', targetUrl: '', engine: 'google' });
+      setKwForm({ phrase: '', url: '', engine: 'google' });
       setKwOpen(false);
       await loadAll();
     } catch (err: any) {
@@ -82,9 +86,15 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
     e.preventDefault();
     if (!cpForm.title.trim()) return;
     try {
-      await api.post('/api/content-plan', cpForm);
+      await api.post('/api/content-plan', {
+        title: cpForm.title.trim(),
+        channel: cpForm.channel,
+        type: cpForm.type,
+        status: cpForm.status,
+        keyword: cpForm.keyword.trim(),
+      });
       toast('Материал добавлен в контент-план');
-      setCpForm({ title: '', channel: 'blog', type: 'article', status: 'idea', targetKeyword: '' });
+      setCpForm({ title: '', channel: 'blog', type: 'article', status: 'idea', keyword: '' });
       setCpOpen(false);
       await loadAll();
     } catch (err: any) {
@@ -181,24 +191,27 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
-                {keywords.map((k: any) => (
-                  <tr key={k.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{k.keyword}</td>
-                    <td className="px-4 py-3 text-xs text-zinc-500 truncate max-w-xs">{k.targetUrl || '—'}</td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums">
-                      {k.position ? `#${k.position}` : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {k.delta ? (
-                        <Badge tone={k.delta > 0 ? 'emerald' : 'rose'}>
-                          {k.delta > 0 ? `+${k.delta}` : k.delta}
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-zinc-500">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {keywords.map((k: any) => {
+                  const delta = k.change ?? k.delta ?? null;
+                  return (
+                    <tr key={k.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{k.phrase || k.keyword}</td>
+                      <td className="px-4 py-3 text-xs text-zinc-500 truncate max-w-xs">{k.url || k.targetUrl || '—'}</td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums">
+                        {k.position ? `#${k.position}` : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {delta ? (
+                          <Badge tone={delta > 0 ? 'emerald' : 'rose'}>
+                            {delta > 0 ? `+${delta}` : delta}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-zinc-500">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -225,7 +238,7 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
                 </div>
                 <div className="text-xs text-zinc-500 flex flex-wrap gap-2">
                   <span>{c.channel}</span>
-                  {c.targetKeyword && <span>· {c.targetKeyword}</span>}
+                  {(c.keyword || c.targetKeyword) && <span>· {c.keyword || c.targetKeyword}</span>}
                   {c.publishDate && <span>· {formatDate(c.publishDate)}</span>}
                 </div>
               </div>
@@ -292,10 +305,10 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
       >
         <form onSubmit={addKeyword} className="space-y-4">
           <Field label="Ключевой запрос">
-            <input required autoFocus value={kwForm.keyword} onChange={e => setKwForm({ ...kwForm, keyword: e.target.value })} placeholder="gebäudereinigung berlin" className={inputCls} />
+            <input required autoFocus value={kwForm.phrase} onChange={e => setKwForm({ ...kwForm, phrase: e.target.value })} placeholder="gebäudereinigung berlin" className={inputCls} />
           </Field>
           <Field label="Целевой URL">
-            <input value={kwForm.targetUrl} onChange={e => setKwForm({ ...kwForm, targetUrl: e.target.value })} placeholder="https://..." className={inputCls} />
+            <input value={kwForm.url} onChange={e => setKwForm({ ...kwForm, url: e.target.value })} placeholder="https://..." className={inputCls} />
           </Field>
           <Field label="Поисковая система">
             <select value={kwForm.engine} onChange={e => setKwForm({ ...kwForm, engine: e.target.value })} className={selectCls}>
@@ -334,13 +347,14 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
               <select value={cpForm.status} onChange={e => setCpForm({ ...cpForm, status: e.target.value })} className={selectCls}>
                 <option value="idea">Идея</option>
                 <option value="writing">В работе</option>
-                <option value="ready">Готово</option>
+                <option value="review">На проверке</option>
+                <option value="scheduled">Запланировано</option>
                 <option value="published">Опубликовано</option>
               </select>
             </Field>
           </div>
           <Field label="Целевой ключ">
-            <input value={cpForm.targetKeyword} onChange={e => setCpForm({ ...cpForm, targetKeyword: e.target.value })} className={inputCls} />
+            <input value={cpForm.keyword} onChange={e => setCpForm({ ...cpForm, keyword: e.target.value })} className={inputCls} />
           </Field>
         </form>
       </SlideOver>

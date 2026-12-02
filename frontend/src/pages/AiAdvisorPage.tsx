@@ -1,13 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles, Send, Trash2, Paperclip, X, Bot, User, Loader2 } from 'lucide-react';
+import { Sparkles, Send, Trash2, Paperclip, X, Bot, User, Loader2, Check, ArrowUpRight, Rocket } from 'lucide-react';
+import type { RouteId } from '../types';
 import { api } from '../lib/api';
 import { Button } from '../components/ui';
 import { useToast } from '../components/Toast';
+
+interface ChatAction {
+  id: string;
+  action: string;
+  title: string;
+  description?: string;
+  buttonLabel?: string;
+  payload?: any;
+  done?: boolean;
+}
 
 interface Msg {
   role: 'user' | 'assistant';
   content: string;
   images?: string[];
+  points?: string[];
+  actions?: ChatAction[];
+}
+
+interface AiAdvisorPageProps {
+  onNavigate?: (route: RouteId) => void;
+  onReload?: () => Promise<void> | void;
+  onQuickCreate?: (action: 'new-task' | 'new-deal' | 'new-invoice' | 'new-client' | 'seed-demo') => void;
 }
 
 const STARTERS = [
@@ -17,7 +36,7 @@ const STARTERS = [
   'Проанализируй риски и узкие места в текущих сделках',
 ];
 
-export function AiAdvisorPage() {
+export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisorPageProps) {
   const toast = useToast();
   const [personas, setPersonas] = useState<any[]>([]);
   const [providers, setProviders] = useState<any[]>([]);
@@ -30,6 +49,7 @@ export function AiAdvisorPage() {
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<Array<{ name: string; dataUrl: string }>>([]);
   const [sending, setSending] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -41,7 +61,12 @@ export function AiAdvisorPage() {
         setPersonas(list);
         if (list[0]?.id) setPersona(list[0].id);
         setProviders(res.providers || []);
-        setProvider(res.preferences?.provider || res.providers?.find((p: any) => p.configured)?.id || '');
+        setProvider(
+          res.preferences?.defaultProvider ||
+            res.preferences?.provider ||
+            res.providers?.find((p: any) => p.configured)?.id ||
+            ''
+        );
       })
       .catch(() => {});
   }, []);
@@ -84,7 +109,12 @@ export function AiAdvisorPage() {
       });
       setMessages([
         ...nextHistory,
-        { role: 'assistant', content: res.reply || res.text || res.message || 'Нет ответа от ИИ' },
+        {
+          role: 'assistant',
+          content: res.reply || res.text || res.message || 'Нет ответа от ИИ',
+          points: Array.isArray(res.points) ? res.points : [],
+          actions: Array.isArray(res.actions) ? res.actions : [],
+        },
       ]);
     } catch (err: any) {
       toast(err.message, 'error');
@@ -95,6 +125,75 @@ export function AiAdvisorPage() {
     } finally {
       setSending(false);
     }
+  }
+
+  function markActionDone(msgIdx: number, actionId: string) {
+    setMessages(prev =>
+      prev.map((m, i) =>
+        i !== msgIdx
+          ? m
+          : {
+              ...m,
+              actions: (m.actions || []).map(a => (a.id === actionId ? { ...a, done: true } : a)),
+            }
+      )
+    );
+  }
+
+  async function handleAction(msgIdx: number, act: ChatAction) {
+    if (act.done) return;
+    const key = `${msgIdx}:${act.id}`;
+
+    if (act.action === 'start-autonomous') {
+      if (!act.payload?.goal) return;
+      setBusyAction(key);
+      try {
+        await api.post('/api/autonomous/start', { goal: act.payload.goal });
+        markActionDone(msgIdx, act.id);
+        toast('Автономный агент запущен в фоне');
+        await onReload?.();
+        onNavigate?.('autonomous');
+      } catch (err: any) {
+        toast(err.message || 'Не удалось запустить агента', 'error');
+      } finally {
+        setBusyAction(null);
+      }
+      return;
+    }
+
+    if (act.action === 'create-task' || act.action === 'create-deal') {
+      if (!act.payload) return;
+      const isTask = act.action === 'create-task';
+      setBusyAction(key);
+      try {
+        await api.post(isTask ? '/api/tasks' : '/api/deals', act.payload);
+        markActionDone(msgIdx, act.id);
+        toast(isTask ? 'Задача создана' : 'Сделка создана');
+        await onReload?.();
+      } catch (err: any) {
+        toast(err.message || 'Не удалось выполнить действие', 'error');
+      } finally {
+        setBusyAction(null);
+      }
+      return;
+    }
+
+    if (act.action === 'open-new-task') {
+      onQuickCreate?.('new-task');
+      return;
+    }
+    const routeMap: Record<string, RouteId> = {
+      'open-crm': 'crm',
+      'open-finance': 'finance',
+      'open-settings': 'settings',
+      'open-brief': 'overview',
+      'open-goals': 'overview',
+      'open-time': 'projects',
+      'open-wiki': 'projects',
+      'open-processes': 'tasks',
+    };
+    const target = routeMap[act.action];
+    if (target) onNavigate?.(target);
   }
 
   return (
@@ -191,6 +290,69 @@ export function AiAdvisorPage() {
                   </div>
                 )}
                 {m.content}
+                {m.role === 'assistant' && m.points && m.points.length > 0 && (
+                  <ul className="mt-2.5 pt-2.5 border-t border-zinc-200/70 dark:border-white/[0.06] space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    {m.points.map((pt, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <span className="text-emerald-500 mt-0.5">•</span>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {m.role === 'assistant' && m.actions && m.actions.length > 0 && (
+                  <div className="mt-3 pt-3 border-t border-zinc-200/70 dark:border-white/[0.08] space-y-2 whitespace-normal">
+                    {m.actions.map(act => {
+                      const key = `${idx}:${act.id}`;
+                      const isBusy = busyAction === key;
+                      const isExecutable =
+                        act.action === 'start-autonomous' ||
+                        act.action === 'create-task' ||
+                        act.action === 'create-deal';
+                      return (
+                        <div
+                          key={act.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-2.5 bg-white/80 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-white/[0.08]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                              {act.title}
+                            </div>
+                            {act.description && (
+                              <div className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-0.5">
+                                {act.description}
+                              </div>
+                            )}
+                          </div>
+                          <Button
+                            variant={act.done ? 'secondary' : isExecutable ? 'primary' : 'secondary'}
+                            size="sm"
+                            loading={isBusy}
+                            disabled={Boolean(act.done || (busyAction && !isBusy))}
+                            onClick={() => void handleAction(idx, act)}
+                            className="shrink-0"
+                          >
+                            {act.done ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                <span>{act.action === 'start-autonomous' ? 'Запущен в фоне' : 'Готово'}</span>
+                              </>
+                            ) : (
+                              <>
+                                {act.action === 'start-autonomous' ? (
+                                  <Rocket className="w-3.5 h-3.5" />
+                                ) : !isExecutable ? (
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                ) : null}
+                                <span>{act.buttonLabel || 'Открыть'}</span>
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
               {m.role === 'user' && (
                 <div className="w-7 h-7 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center shrink-0 mt-0.5">

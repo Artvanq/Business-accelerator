@@ -436,7 +436,7 @@ export function TasksPage({
                     <XCircle className="w-3.5 h-3.5" /> Отменить
                   </Button>
                 )}
-                {['review', 'revision'].includes(selected.status) && (
+                {selected.status === 'review' && (
                   <Button
                     variant="primary"
                     size="sm"
@@ -450,6 +450,22 @@ export function TasksPage({
                     }
                   >
                     <Check className="w-3.5 h-3.5" /> Утвердить
+                  </Button>
+                )}
+                {selected.status === 'revision' && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={saving}
+                    onClick={() =>
+                      patchTask(
+                        selected,
+                        { decision: 'resubmit', draft: draftEdit, baseDraft: selected.draft },
+                        'Отправлено повторно на проверку'
+                      )
+                    }
+                  >
+                    <Check className="w-3.5 h-3.5" /> На проверку
                   </Button>
                 )}
                 {selected.status === 'review' && (

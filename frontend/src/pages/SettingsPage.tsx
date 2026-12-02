@@ -330,7 +330,7 @@ export function SettingsPage({
     if (business) {
       setForm({
         company: business.company || '',
-        niche: business.niche || '',
+        niche: business.niche || business.industry || '',
         website: business.website || '',
         email: business.email || '',
         phone: business.phone || '',
@@ -452,7 +452,10 @@ export function SettingsPage({
     e.preventDefault();
     setSavingBusiness(true);
     try {
-      await api.put('/api/business', form);
+      await api.put('/api/business', {
+        ...form,
+        industry: form.niche,
+      });
       toast('Профиль компании сохранён');
       await onReload();
     } catch (err: any) {

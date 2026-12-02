@@ -605,7 +605,7 @@ const growth = growthAutomation(folder, {
   },
   audit: runOutreachChrome.audit,
 });
-const businessFields = ['company', 'industry', 'country', 'language', 'currency', 'audience', 'website', 'summary'];
+const businessFields = ['company', 'industry', 'niche', 'country', 'language', 'currency', 'audience', 'website', 'email', 'phone', 'address', 'summary'];
 const path = fileURLToPath(new URL('tasks.json', folder));
 let tasks;
 try {
@@ -2797,7 +2797,13 @@ const server = createServer(async (request, response) => {
     }
     if (request.url === '/api/business' && request.method === 'PUT') {
       const input = await body(request);
-      const parameters = Object.fromEntries(businessFields.map(key => [key, typeof input[key] === 'string' ? input[key].trim() : '']));
+      const existing = businessRecord()?.parameters ?? {};
+      const parameters = Object.fromEntries(
+        businessFields.map(key => {
+          if (Object.hasOwn(input, key)) return [key, typeof input[key] === 'string' ? input[key].trim() : ''];
+          return [key, typeof existing[key] === 'string' ? existing[key] : ''];
+        })
+      );
       if (Object.values(parameters).some(value => value.length > 1000)) throw new Error('Maximum 1,000 characters per field');
       if (parameters.website && !['https:', 'http:'].includes(new URL(parameters.website).protocol)) throw new Error('Website URL must use HTTP or HTTPS');
       settings.update({ name: businessRecord()?.name ?? businessName, parameters });

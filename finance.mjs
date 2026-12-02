@@ -245,7 +245,16 @@ export function financeStore(folder) {
         if (inv.effectiveStatus === 'overdue') overdueCount++;
       }
 
+      const revenue = Math.round(Object.values(byCurrency).reduce((s, b) => s + b.income, 0) * 100) / 100;
+      const expenses = Math.round(Object.values(byCurrency).reduce((s, b) => s + b.expense, 0) * 100) / 100;
+      const profit = Math.round((revenue - expenses) * 100) / 100;
+      const unpaidTotal = Math.round(Object.values(unpaidByCurrency).reduce((s, v) => s + v, 0) * 100) / 100;
+
       return {
+        revenue,
+        expenses,
+        profit,
+        unpaidTotal,
         byCurrency,
         unpaidByCurrency,
         unpaidCount,

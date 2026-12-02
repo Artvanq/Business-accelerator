@@ -6,6 +6,7 @@ export const projectStatuses = {
   active: 'Active',
   on_hold: 'On Hold',
   completed: 'Completed',
+  cancelled: 'Cancelled',
 };
 
 export function projectsStore(folder) {

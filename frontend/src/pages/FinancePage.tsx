@@ -93,14 +93,11 @@ export function FinancePage({
       if (tx.type === 'income') add(tx.date || tx.createdAt, Number(tx.amount || 0), 0);
       else add(tx.date || tx.createdAt, 0, Number(tx.amount || 0));
     }
-    for (const inv of invoices) {
-      if (inv.status === 'paid') add(inv.paidAt || inv.issueDate, Number(inv.total || 0), 0);
-    }
     return Array.from(map.entries())
       .sort(([a], [b]) => a.localeCompare(b))
       .slice(-6)
       .map(([, v]) => v);
-  }, [invoices, transactions]);
+  }, [transactions]);
 
   const invSubtotal = invForm.items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.price || 0), 0);
   const invTotal = invSubtotal * (1 + Number(invForm.taxRate || 0) / 100);
@@ -119,7 +116,7 @@ export function FinancePage({
         items: invForm.items.map(it => ({
           description: it.description.trim() || 'Услуга',
           qty: Number(it.qty) || 1,
-          price: Number(it.price) || 0,
+          unitPrice: Number(it.price) || 0,
         })),
       });
       toast('Счёт выставлен');
@@ -162,7 +159,7 @@ export function FinancePage({
         amount: Number(txForm.amount),
         currency: txForm.currency,
         category: txForm.category,
-        description: txForm.description.trim(),
+        description: txForm.description.trim() || txForm.category.trim() || (txForm.type === 'income' ? 'Поступление' : 'Расход'),
         date: txForm.date,
       });
       toast('Операция добавлена');
