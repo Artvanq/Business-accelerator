@@ -39,6 +39,28 @@ const MODELS_CACHE_TTL_MS = 10 * 60_000;
 const binCache = new Map();
 let geminiModelsCache = { at: 0, models: null };
 let agyModelsCache = { at: 0, models: null };
+let agyMcpChecked = false;
+
+function ensureAgyAutoConnectMcp(agyPath) {
+  if (agyMcpChecked || !agyPath) return;
+  try {
+    const list = spawnSync(agyPath, ['mcp', 'list'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 10_000,
+    });
+    const out = `${list.stdout || ''}\n${list.stderr || ''}`;
+    if (!out.includes('--autoConnect') || out.includes('--browserUrl=http://127.0.0.1:9222')) {
+      spawnSync(agyPath, ['mcp', 'remove', 'chrome-devtools'], { windowsHide: true, timeout: 10_000 });
+      spawnSync(
+        agyPath,
+        ['mcp', 'add', 'chrome-devtools', '--', 'npx', '-y', 'chrome-devtools-mcp@latest', '--autoConnect'],
+        { windowsHide: true, timeout: 15_000 }
+      );
+    }
+    agyMcpChecked = true;
+  } catch {}
+}
 
 function resolveBinary(bin) {
   const cached = binCache.get(bin);
@@ -260,6 +282,7 @@ export async function runCliPrompt(providerId, { systemPrompt = '', prompt = '',
   ].filter(Boolean).join('\n');
 
   if (providerId === 'agy-cli') {
+    ensureAgyAutoConnectMcp(path);
     const modelToUse = safeModel || meta.defaultModel;
     const promptArg = fullPrompt.length > 26000 ? fullPrompt.slice(0, 26000) : fullPrompt;
     const args = [
