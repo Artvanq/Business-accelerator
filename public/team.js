@@ -4,8 +4,23 @@ const statusEl = $('#team-status');
 const kpisEl = $('#team-kpis');
 const listEl = $('#team-list');
 const createForm = $('#team-create-form');
+const saveButton = createForm.querySelector('button[type="submit"]');
+const cancelButton = $('#team-cancel-edit');
 
 let state = { statuses: {}, summary: null, members: [] };
+let editing = null;
+
+function editMember(member = null) {
+  editing = member;
+  createForm.reset();
+  for (const field of createForm.querySelectorAll('[name]')) {
+    if (member) field.value = member[field.name] ?? '';
+  }
+  saveButton.textContent = member ? 'Save' : '＋ Add';
+  cancelButton.hidden = !member;
+  if (member) createForm.elements.name.focus();
+}
+cancelButton.onclick = () => editMember();
 
 async function api(path, method = 'GET', input) {
   const res = await fetch('/api/' + path, {
@@ -69,6 +84,10 @@ function renderTeam() {
     const badge = document.createElement('span');
     badge.className = 'badge';
     badge.textContent = state.statuses[m.status] || m.status;
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.textContent = 'Edit';
+    edit.onclick = () => editMember(m);
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.textContent = '🗑';
@@ -76,7 +95,7 @@ function renderTeam() {
       try { await api('team/' + m.id, 'DELETE'); await loadTeam(); }
       catch (err) { statusEl.textContent = err.message; }
     };
-    right.append(badge, delBtn);
+    right.append(badge, edit, delBtn);
     row.append(left, right);
     listEl.append(row);
   }
@@ -99,9 +118,12 @@ $('#close-team').onclick = () => dialog.close();
 
 createForm.onsubmit = async e => {
   e.preventDefault();
+  saveButton.disabled = true;
+  cancelButton.disabled = true;
+  const member = editing;
   statusEl.textContent = 'Adding member…';
   try {
-    await api('team', 'POST', {
+    await api(member ? 'team/' + member.id : 'team', member ? 'PUT' : 'POST', {
       name: createForm.elements.name.value.trim(),
       role: createForm.elements.role.value.trim(),
       department: createForm.elements.department.value.trim(),
@@ -111,9 +133,11 @@ createForm.onsubmit = async e => {
       weeklyHours: Number(createForm.elements.weeklyHours.value || 40),
       currency: createForm.elements.currency.value.trim().toUpperCase(),
     });
-    createForm.reset();
-    createForm.elements.currency.value = 'USD';
-    createForm.elements.weeklyHours.value = 40;
+    if (editing === member) editMember();
     await loadTeam();
   } catch (err) { statusEl.textContent = err.message; }
+  finally {
+    saveButton.disabled = false;
+    cancelButton.disabled = false;
+  }
 };

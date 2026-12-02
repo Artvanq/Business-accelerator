@@ -217,25 +217,49 @@ manualForm.onsubmit = async e => {
   }
 };
 
-billBtn.onclick = async () => {
+const billForm = $('#time-bill-form');
+let billingEntries = [];
+
+function closeBillForm() {
+  billForm.hidden = true;
+  billBtn.setAttribute('aria-expanded', 'false');
+  billingEntries = [];
+}
+$('#time-bill-cancel').onclick = () => { closeBillForm(); billBtn.focus(); };
+dialog.addEventListener('close', closeBillForm);
+
+billBtn.onclick = () => {
+  if (!billForm.hidden) return billForm.elements.client.focus();
   const unbilled = timeState.entries.filter(e => e.billable && !e.billed && e.amount > 0);
   if (!unbilled.length) return;
   const first = unbilled[0];
   const currency = first.currency || 'USD';
-  const entries = unbilled.filter(e =>
+  billingEntries = unbilled.filter(e =>
     (e.client || '') === (first.client || '') && (e.currency || 'USD') === currency && e.dealId === first.dealId
   ).slice(0, 50);
-  const client = prompt(`Client name for the draft invoice (${entries.length} entries, ${currency}):`, first.client || 'Client');
-  if (!client) return;
+  billForm.elements.client.value = first.client || '';
+  $('#time-bill-context').textContent = `${window.bizNavT('timeBillEntries')} ${billingEntries.length} · ${currency}`;
+  billForm.hidden = false;
+  billBtn.setAttribute('aria-expanded', 'true');
+  billForm.elements.client.focus();
+};
+
+billForm.onsubmit = async event => {
+  event.preventDefault();
+  const client = billForm.elements.client.value.trim();
+  if (!client || !billingEntries.length) return;
+  const submit = billForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
   statusEl.textContent = 'Creating invoice…';
   try {
-    const res = await api('time/bill', 'POST', { ids: entries.map(e => e.id), client });
+    const res = await api('time/bill', 'POST', { ids: billingEntries.map(e => e.id), client });
+    closeBillForm();
     statusEl.textContent = `Created draft invoice ${res.invoice.number} (${res.billedCount} entries billed).`;
     await loadTime();
     window.dispatchEvent(new CustomEvent('business-os:refresh'));
   } catch (err) {
     statusEl.textContent = err.message;
-  }
+  } finally { submit.disabled = false; }
 };
 
 // Initialize live stopwatch state on page load

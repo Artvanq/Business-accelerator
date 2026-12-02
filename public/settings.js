@@ -210,21 +210,24 @@ function showProfile(name = '') {
   }
 }
 
-document.querySelector('#open-settings').onclick = async () => {
+async function openSettings(preferredName) {
   showProfile();
   submit.disabled = true;
   status.textContent = 'Loading settings…';
   dialog.showModal();
   try {
     profiles = await request('GET');
-    showProfile(profiles[0]?.name);
+    showProfile(preferredName ?? profiles[0]?.name);
+    if (preferredName && !fields.profile.value) fields.integration.value = preferredName;
     void renderAiOverview();
     status.textContent = '';
     submit.disabled = false;
   } catch {
     status.textContent = 'Could not load settings. Make sure the server is running and up to date.';
   }
-};
+}
+document.querySelector('#open-settings').onclick = () => openSettings();
+document.addEventListener('settings:open-profile', event => void openSettings(event.detail));
 
 const business = document.querySelector('#business-dialog');
 const businessForm = document.querySelector('#business-form');

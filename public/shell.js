@@ -6,6 +6,42 @@ const lang = () => (['ru', 'uk', 'en', 'de'].includes(window.BIZ_LANG) ? window.
 
 // [ru, uk, en, de]
 const NAV = {
+  overviewTitle: ['Обзор', 'Огляд', 'Overview', 'Übersicht'],
+  overviewNav: ['Основные разделы', 'Основні розділи', 'Main sections', 'Hauptbereiche'],
+  overviewAttention: ['Требует внимания', 'Потребує уваги', 'Needs attention', 'Braucht Aufmerksamkeit'],
+  overviewAgenda: ['Ближайшие встречи', 'Найближчі зустрічі', 'Upcoming meetings', 'Anstehende Termine'],
+  overviewConnections: ['Подключения', 'Підключення', 'Connections', 'Verbindungen'],
+  overviewRefresh: ['Обновить', 'Оновити', 'Refresh', 'Aktualisieren'],
+  invoiceFilter: ['Фильтр счетов', 'Фільтр рахунків', 'Invoice filter', 'Rechnungsfilter'],
+  invoiceAll: ['Все счета', 'Усі рахунки', 'All invoices', 'Alle Rechnungen'],
+  invoiceOverdue: ['Просроченные', 'Прострочені', 'Overdue', 'Überfällig'],
+  invoiceNoOverdue: ['Просроченных счетов нет.', 'Прострочених рахунків немає.', 'No overdue invoices.', 'Keine überfälligen Rechnungen.'],
+  dealNeedsAction: ['Требуют действия', 'Потребують дії', 'Need action', 'Handlungsbedarf'],
+  shareLinkTitle: ['Ссылка для копирования', 'Посилання для копіювання', 'Link to copy', 'Link zum Kopieren'],
+  shareLinkHint: ['Выделите ссылку и скопируйте её вручную.', 'Виділіть посилання та скопіюйте його вручну.', 'Select the link and copy it manually.', 'Wählen Sie den Link aus und kopieren Sie ihn manuell.'],
+  seoConnect: ['Настроить Search Console', 'Налаштувати Search Console', 'Set up Search Console', 'Search Console einrichten'],
+  seoMissing: ['Подключите Search Console, чтобы загрузить отчёт.', 'Підключіть Search Console, щоб завантажити звіт.', 'Connect Search Console to load a report.', 'Verbinden Sie Search Console, um einen Bericht zu laden.'],
+  meetingTasksCreated: ['Создано задач:', 'Створено задач:', 'Tasks created:', 'Erstellte Aufgaben:'],
+  teamCost: ['Ставка в час', 'Ставка за годину', 'Hourly rate', 'Stundensatz'],
+  teamHours: ['Часов в неделю', 'Годин на тиждень', 'Hours per week', 'Stunden pro Woche'],
+  teamCurrency: ['Валюта', 'Валюта', 'Currency', 'Währung'],
+  okrValue: ['Текущее значение', 'Поточне значення', 'Current value', 'Aktueller Wert'],
+  ticketStatus: ['Статус обращения', 'Статус звернення', 'Ticket status', 'Ticketstatus'],
+  ticketReply: ['Текст ответа', 'Текст відповіді', 'Reply text', 'Antworttext'],
+  ticketSaveReply: ['Записать ответ', 'Записати відповідь', 'Save reply', 'Antwort speichern'],
+  stockQuantity: ['Остаток', 'Залишок', 'Quantity in stock', 'Lagerbestand'],
+  stockReorder: ['Порог дозаказа', 'Поріг дозамовлення', 'Reorder threshold', 'Meldebestand'],
+  stockCost: ['Себестоимость', 'Собівартість', 'Unit cost', 'Stückkosten'],
+  stockPrice: ['Цена продажи', 'Ціна продажу', 'Sale price', 'Verkaufspreis'],
+  monthlyCost: ['Расход в месяц', 'Витрата на місяць', 'Monthly cost', 'Monatskosten'],
+  saveKeywordPosition: ['Сохранить позицию', 'Зберегти позицію', 'Save ranking', 'Position speichern'],
+  copyCampaignLink: ['Копировать ссылку', 'Копіювати посилання', 'Copy link', 'Link kopieren'],
+  campaignSpend: ['Расходы', 'Витрати', 'Spend', 'Ausgaben'],
+  campaignRevenue: ['Выручка', 'Виручка', 'Revenue', 'Umsatz'],
+  timeBillOpen: ['Черновик счёта по времени', 'Чернетка рахунка за часом', 'Draft invoice for time', 'Rechnungsentwurf für Zeit'],
+  timeBillClient: ['Клиент для счёта', 'Клієнт для рахунка', 'Invoice client', 'Rechnungskunde'],
+  timeBillCreate: ['Создать черновик счёта', 'Створити чернетку рахунка', 'Create draft invoice', 'Rechnungsentwurf erstellen'],
+  timeBillEntries: ['Записей в счёте:', 'Записів у рахунку:', 'Entries on invoice:', 'Einträge auf der Rechnung:'],
   navHome: ['Задачи', 'Задачі', 'Tasks', 'Aufgaben'],
   businessSummary: ['Сводка бизнеса', 'Огляд бізнесу', 'Business overview', 'Geschäftsübersicht'],
   navRecent: ['Недавние', 'Нещодавні', 'Recent', 'Zuletzt geöffnet'],
@@ -14,6 +50,7 @@ const NAV = {
   grpFinance: ['Деньги', 'Гроші', 'Money', 'Finanzen'],
   grpTasks: ['Задачи по направлениям', 'Задачі за напрямами', 'Tasks by area', 'Aufgaben nach Bereich'],
   grpMore: ['Ещё', 'Ще', 'More', 'Mehr'],
+  grpOperations: ['Управление', 'Управління', 'Operations', 'Organisation'],
   navSystem: ['Настройки', 'Налаштування', 'Settings', 'Einstellungen'],
   btnPromo: ['Сводка продвижения', 'Зведення просування', 'Promotion overview', 'Marketing-Übersicht'],
   btnKeywords: ['Позиции ключей', 'Позиції ключів', 'Keyword rankings', 'Keyword-Rankings'],
@@ -23,6 +60,8 @@ const NAV = {
   btnSeo: ['Search Console', 'Search Console', 'Search Console', 'Search Console'],
   btnSeoAudit: ['SEO-аудит страницы', 'SEO-аудит сторінки', 'Page SEO audit', 'SEO-Seitenaudit'],
   btnOutreach: ['Ссылки и аутрич', 'Посилання та аутріч', 'Links & outreach', 'Links & Outreach'],
+  btnAutonomous: ['Авто-бэклинки', 'Авто-беклінки', 'Backlink automation', 'Backlink-Automatisierung'],
+  btnGrowth: ['Автоматизация продвижения', 'Автоматизація просування', 'Growth automation', 'Marketing-Automatisierung'],
   btnCampaigns: ['Кампании и UTM', 'Кампанії та UTM', 'Campaigns & UTM', 'Kampagnen & UTM'],
   btnCompetitors: ['Конкуренты', 'Конкуренти', 'Competitors', 'Wettbewerber'],
   btnCrm: ['CRM и сделки', 'CRM та угоди', 'CRM & deals', 'CRM & Deals'],
@@ -34,6 +73,11 @@ const NAV = {
   btnTickets: ['Поддержка', 'Підтримка', 'Support tickets', 'Support'],
   btnSurveys: ['Отзывы и NPS', 'Відгуки та NPS', 'Feedback & NPS', 'Feedback & NPS'],
   btnFinance: ['Финансы и счета', 'Фінанси та рахунки', 'Finance & invoices', 'Finanzen & Rechnungen'],
+  invoiceItem: ['Описание', 'Опис', 'Description', 'Beschreibung'],
+  invoiceQty: ['Количество', 'Кількість', 'Quantity', 'Menge'],
+  invoicePrice: ['Цена за единицу', 'Ціна за одиницю', 'Unit price', 'Stückpreis'],
+  invoiceRemove: ['Удалить позицию', 'Видалити позицію', 'Remove item', 'Position entfernen'],
+  invoiceTotal: ['Итого с налогом', 'Разом із податком', 'Total including tax', 'Gesamt inkl. Steuer'],
   btnAnalytics: ['Аналитика и прогноз', 'Аналітика та прогноз', 'Analytics & forecast', 'Analysen & Prognose'],
   btnCatalog: ['Услуги и абонементы', 'Послуги та абонементи', 'Services & retainers', 'Leistungen & Abos'],
   btnTime: ['Учёт времени', 'Облік часу', 'Time tracking', 'Zeiterfassung'],
@@ -41,6 +85,15 @@ const NAV = {
   btnBrief: ['Сводка дня', 'Зведення дня', 'Daily brief', 'Tagesübersicht'],
   btnAiChat: ['ИИ-советник', 'ШІ-радник', 'AI advisor', 'KI-Berater'],
   btnProjects: ['Проекты', 'Проєкти', 'Projects', 'Projekte'],
+  newProject: ['Новый проект', 'Новий проєкт', 'New project', 'Neues Projekt'],
+  cancelAction: ['Отмена', 'Скасувати', 'Cancel', 'Abbrechen'],
+  projectEmpty: ['Проектов пока нет. Создайте проект, чтобы отслеживать сроки, этапы и бюджет.', 'Проєктів поки немає. Створіть проєкт, щоб відстежувати терміни, етапи та бюджет.', 'No projects yet. Create a project to track deadlines, milestones and budget.', 'Noch keine Projekte. Erstellen Sie ein Projekt, um Fristen, Meilensteine und Budget zu verfolgen.'],
+  projectProgress: ['Выполнено этапов', 'Виконано етапів', 'Milestones complete', 'Abgeschlossene Meilensteine'],
+  projectBudget: ['Бюджет', 'Бюджет', 'Budget', 'Budget'],
+  projectDue: ['Срок', 'Термін', 'Due', 'Fällig'],
+  projectStageTitle: ['Название этапа', 'Назва етапу', 'Milestone title', 'Name des Meilensteins'],
+  projectStatus: ['Статус проекта', 'Статус проєкту', 'Project status', 'Projektstatus'],
+  projectDelete: ['Удалить проект', 'Видалити проєкт', 'Delete project', 'Projekt löschen'],
   btnGoals: ['Цели и KPI', 'Цілі та KPI', 'Goals & KPIs', 'Ziele & KPIs'],
   btnOkrs: ['OKR и стратегия', 'OKR та стратегія', 'OKRs & strategy', 'OKRs & Strategie'],
   btnProcesses: ['Бизнес-процессы', 'Бізнес-процеси', 'Processes', 'Geschäftsprozesse'],
@@ -56,6 +109,11 @@ const NAV = {
   btnBackup: ['Резервная копия (JSON)', 'Резервна копія (JSON)', 'Backup (JSON)', 'Sicherung (JSON)'],
   btnDemo: ['Загрузить демо-данные', 'Завантажити демо-дані', 'Load demo data', 'Demodaten laden'],
   btnNewTask: ['Новая задача', 'Нова задача', 'New task', 'Neue Aufgabe'],
+  taskLoadError: ['Не удалось загрузить задачи.', 'Не вдалося завантажити задачі.', 'Could not load tasks.', 'Aufgaben konnten nicht geladen werden.'],
+  retry: ['Повторить', 'Повторити', 'Retry', 'Erneut versuchen'],
+  notifications: ['Уведомления', 'Сповіщення', 'Notifications', 'Benachrichtigungen'],
+  notificationEmpty: ['Срочных уведомлений нет.', 'Термінових сповіщень немає.', 'No urgent notifications.', 'Keine dringenden Benachrichtigungen.'],
+  notificationError: ['Не удалось загрузить уведомления.', 'Не вдалося завантажити сповіщення.', 'Could not load notifications.', 'Benachrichtigungen konnten nicht geladen werden.'],
   close: ['Закрыть', 'Закрити', 'Close', 'Schließen'],
   back: ['← Назад', '← Назад', '← Back', '← Zurück'],
   areaOverview: ['Все задачи', 'Усі задачі', 'All tasks', 'Alle Aufgaben'],
@@ -101,6 +159,25 @@ const AREA_KEYS = { '': 'areaOverview', social: 'areaSocial', seo: 'areaSeo', re
 const idx = () => ({ ru: 0, uk: 1, en: 2, de: 3 })[lang()];
 export const navT = key => NAV[key]?.[idx()];
 window.bizNavT = navT;
+const shareDialog = $('#share-link-dialog');
+const shareValue = $('#share-link-value');
+$('#close-share-link').onclick = () => shareDialog.close();
+shareDialog.addEventListener('close', () => { if (!shareDialog.open) shareValue.value = ''; });
+window.bizCopyLink = async (url, copiedMessage) => {
+  if (navigator.clipboard && document.featurePolicy?.allowsFeature('clipboard-write') !== false) {
+    try {
+      await navigator.clipboard.writeText(url);
+      window.showToast?.(copiedMessage);
+      return;
+    } catch {
+      // The browser can still deny clipboard access after the policy check.
+    }
+  }
+  shareValue.value = url;
+  if (!shareDialog.open) shareDialog.showModal();
+  shareValue.focus();
+  shareValue.select();
+};
 window.bizAreaLabel = a => navT(AREA_KEYS[a] ?? '') ?? undefined;
 
 /* ---------- Pages instead of pop-up windows ---------- */
@@ -114,22 +191,27 @@ const originalClose = HTMLDialogElement.prototype.close;
 let current = null;
 let lastOpener = null;
 let routingFromHistory = false;
-let workspace = 'autonomous';
+let workspace = 'overview';
 
 document.addEventListener('click', e => {
   const opener = e.target.closest?.('[id^="open-"]');
-  if (opener) lastOpener = opener.id;
+  if (opener) {
+    const id = opener.id;
+    lastOpener = id;
+    queueMicrotask(() => { if (lastOpener === id) lastOpener = null; });
+  }
 }, true);
 
 const routeOf = dlg => dlg.dataset.route || dlg.id.replace(/-dialog$/, '');
 function groupLabelFor(route) {
-  const btn = $('#open-' + route);
+  const btn = document.getElementById('open-' + route);
   const summary = btn?.closest('details.nav-group')?.querySelector('summary span');
   return summary?.textContent || '';
 }
 function markActive(route) {
-  for (const b of $$('.sidebar [id^="open-"], #nav-home')) b.removeAttribute('aria-current');
-  const active = route ? $('#open-' + route) : $(workspace === 'tasks' ? '#nav-home' : '#open-autonomous');
+  for (const b of $$('.sidebar [id^="open-"], #nav-home, #nav-overview')) b.removeAttribute('aria-current');
+  const active = route ? document.getElementById('open-' + route)
+    : $({ overview: '#nav-overview', tasks: '#nav-home', autonomous: '#open-autonomous' }[workspace]);
   active?.setAttribute('aria-current', 'page');
   const group = active?.closest('details.nav-group');
   if (group) group.open = true;
@@ -137,15 +219,21 @@ function markActive(route) {
 function renderWorkspace() {
   const tasksSelected = workspace === 'tasks';
   main.dataset.workspace = workspace;
-  $('#automation-hub').hidden = tasksSelected;
+  $('#automation-hub').hidden = workspace !== 'autonomous';
+  $('#business-overview').hidden = workspace !== 'overview';
   for (const section of main.querySelectorAll('[data-task-workspace]')) section.hidden = !tasksSelected;
-  $('#heading').textContent = tasksSelected ? navT('navHome') : $('#open-autonomous > span').textContent;
-  $('#page-hint').textContent = tasksSelected ? navT('pageHintHome') : '';
+  $('#heading').textContent = navT({ overview: 'overviewTitle', tasks: 'navHome', autonomous: 'btnAutonomous' }[workspace]);
+  $('#page-hint').textContent = '';
   markActive(null);
+  renderHeaderActions();
   window.bizRender?.();
+  if (workspace === 'overview') window.dispatchEvent(new Event('overview:shown'));
+}
+function renderHeaderActions() {
+  $('#add').hidden = Boolean(current) || workspace === 'autonomous';
 }
 function syncWorkspaceAddress() {
-  const hash = workspace === 'tasks' ? '#/tasks' : '';
+  const hash = workspace === 'overview' ? '' : '#/' + workspace;
   if (!routingFromHistory && location.hash !== hash) {
     history.pushState({}, '', location.pathname + location.search + hash);
   }
@@ -174,6 +262,7 @@ HTMLDialogElement.prototype.showModal = function showAsPage() {
   if (!routingFromHistory && location.hash !== '#/' + route) history.pushState({ route }, '', '#/' + route);
   markActive(route);
   setHeader(this);
+  renderHeaderActions();
   addRecent(route);
   closeMobileNav();
   window.scrollTo({ top: 0 });
@@ -206,12 +295,13 @@ function goHome(areaKey, nextWorkspace = 'tasks') {
   window.scrollTo({ top: 0 });
 }
 window.bizGoHome = goHome;
+$('#nav-overview').addEventListener('click', () => goHome(undefined, 'overview'));
 $('#nav-home')?.addEventListener('click', () => goHome(''));
-$('#page-back')?.addEventListener('click', () => { if (current) current.close(); else goHome(''); });
+$('#page-back')?.addEventListener('click', () => { if (current) current.close(); else goHome(undefined, 'overview'); });
 $('#areas')?.addEventListener('click', () => { if (current) current.close(); markActive(null); });
 
 function openRoute(route) {
-  const opener = route === 'tasks' ? $('#nav-home') : document.getElementById('open-' + route);
+  const opener = route === 'overview' ? $('#nav-overview') : route === 'tasks' ? $('#nav-home') : document.getElementById('open-' + route);
   if (!opener) return false;
   routingFromHistory = true;
   try { opener.click(); } finally { routingFromHistory = false; }
@@ -227,7 +317,7 @@ window.addEventListener('popstate', () => {
   if (route && openRoute(route)) return;
   if (location.hash.startsWith('#/')) history.replaceState({}, '', location.pathname + location.search);
   routingFromHistory = true;
-  try { goHome(undefined, 'autonomous'); } finally { routingFromHistory = false; }
+  try { goHome(undefined, 'overview'); } finally { routingFromHistory = false; }
 });
 
 document.addEventListener('keydown', e => {
@@ -280,12 +370,20 @@ function closeMobileNav() {
 /* ---------- Language ---------- */
 function applyShellLang() {
   for (const node of $$('[data-i18n]')) { const v = navT(node.dataset.i18n); if (v) node.textContent = v; }
+  for (const node of $$('[data-i18n-aria]')) node.setAttribute('aria-label', navT(node.dataset.i18nAria));
+  for (const button of $$('.workspace-nav button, .workspace-assistant')) {
+    button.setAttribute('aria-label', button.querySelector('span').textContent);
+  }
   for (const [id, [icon, key]] of Object.entries(PAGE_TITLES)) {
     const h2 = $('#' + id + ' h2'); if (h2) h2.textContent = `${icon} ${navT(key)}`;
   }
   for (const btn of $$('dialog.modal > header button[id^="close"], dialog.modal header button[id^="close"]')) btn.textContent = navT('close');
   for (const btn of $$('#areas button')) { const v = window.bizAreaLabel(btn.dataset.area ?? ''); if (v) btn.textContent = v; }
   const cmd = $('#cmd-input'); if (cmd) cmd.placeholder = navT('cmdPlaceholder');
+  const notifications = $('#btn-notifications');
+  const notificationLabel = navT('notifications');
+  notifications.title = notificationLabel;
+  notifications.setAttribute('aria-label', notificationLabel);
   if (current) setHeader(current); else renderWorkspace();
   renderRecent();
 }

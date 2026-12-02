@@ -43,6 +43,7 @@
   <script type="module" src="/contracts.js"></script>
   <script type="module" src="/promo.js"></script>
   <script type="module" src="/shell.js"></script>
+  <script type="module" src="/overview.js"></script>
 </head>
 <body>
   <div id="aa-splash" class="aa-splash" aria-hidden="true">
@@ -77,54 +78,83 @@
     <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav-wrap" data-i18n="sections">Розділи</button>
 
     <div id="sidebar-nav-wrap" class="sidebar-nav-wrap">
-      <button id="open-autonomous" class="nav-home auto-sidebar-btn" type="button">⚡ <span>Авто-бэклинки</span> <span id="autonomous-live-badge" class="auto-live-badge" hidden></span></button>
-      <button id="nav-home" class="nav-home" type="button">📋 <span data-i18n="navHome">Задачи</span></button>
-      <button id="open-outreach" class="nav-home" type="button">🔗 <span>База ссылок и аутрич</span></button>
-      <button id="open-business" class="nav-home" type="button">🏢 <span>Профиль бизнеса (NAP)</span></button>
-      <button id="open-settings" class="nav-home" type="button">🔑 <span>Настройки ИИ / CLI</span></button>
-      <button id="open-chat-sidebar" class="nav-home" type="button">💬 <span>ИИ-чат</span></button>
-
-      <div hidden aria-hidden="true">
-        <button id="open-promo" type="button"></button>
-        <button id="open-keywords" type="button"></button>
-        <button id="open-ai-visibility" type="button"></button>
-        <button id="open-serp" type="button"></button>
-        <button id="open-content-plan" type="button"></button>
-        <button id="open-seo" type="button"></button>
-        <button id="open-seo-audit" type="button"></button>
-        <button id="open-growth" type="button"></button>
-        <button id="open-campaigns" type="button"></button>
-        <button id="open-competitors" type="button"></button>
-        <button id="open-crm" type="button"></button>
-        <button id="open-clients" type="button"></button>
-        <button id="open-proposals" type="button"></button>
-        <button id="open-contracts" type="button"></button>
-        <button id="open-forms" type="button"></button>
-        <button id="open-bookings" type="button"></button>
-        <button id="open-tickets" type="button"></button>
-        <button id="open-surveys" type="button"></button>
-        <button id="open-finance" type="button"></button>
-        <button id="open-analytics" type="button"></button>
-        <button id="open-catalog" type="button"></button>
-        <button id="open-time" type="button"></button>
-        <button id="open-vendors" type="button"></button>
-        <nav id="areas"></nav>
-        <button id="open-brief" type="button"></button>
-        <button id="open-projects" type="button"></button>
-        <button id="open-goals" type="button"></button>
-        <button id="open-okrs" type="button"></button>
-        <button id="open-processes" type="button"></button>
-        <button id="open-rules" type="button"></button>
-        <button id="open-wiki" type="button"></button>
-        <button id="open-team" type="button"></button>
-        <button id="open-meetings" type="button"></button>
-        <button id="open-inventory" type="button"></button>
-        <button id="open-webhooks" type="button"></button>
-        <button id="open-health" type="button"></button>
-        <button id="btn-seed-demo" type="button"></button>
-        <details id="nav-recent-box" hidden><div id="nav-recent"></div></details>
+      <nav class="workspace-nav" aria-label="Основные разделы" data-i18n-aria="overviewNav">
+        <button id="nav-overview" class="nav-home" type="button" aria-current="page"><i aria-hidden="true">▦</i><span data-i18n="overviewTitle">Обзор</span></button>
+        <button id="nav-home" class="nav-home" type="button"><i aria-hidden="true">☷</i><span data-i18n="navHome">Задачи</span></button>
+        <button id="open-crm" class="nav-home" type="button"><i aria-hidden="true">◇</i><span data-i18n="btnCrm">CRM и сделки</span></button>
+        <button id="open-clients" class="nav-home" type="button"><i aria-hidden="true">◎</i><span data-i18n="btnClients">Клиенты</span></button>
+        <button id="open-finance" class="nav-home" type="button"><i aria-hidden="true">▤</i><span data-i18n="btnFinance">Финансы и счета</span></button>
+        <button id="open-projects" class="nav-home" type="button"><i aria-hidden="true">▱</i><span data-i18n="btnProjects">Проекты</span></button>
+        <button id="open-promo" class="nav-home" type="button"><i aria-hidden="true">↗</i><span data-i18n="btnPromo">Сводка продвижения</span></button>
+      </nav>
+      <div class="workspace-secondary">
+      <details class="nav-group" data-group="tasks">
+        <summary><span data-i18n="grpTasks">Задачи по направлениям</span></summary>
+        <nav id="areas" class="nav-group-items"></nav>
+      </details>
+      <details class="nav-group" data-group="grpSales">
+        <summary><span data-i18n="grpSales"></span></summary>
+        <div class="nav-group-items">
+          <button id="open-proposals" type="button" data-i18n="btnProposals"></button>
+          <button id="open-contracts" type="button" data-i18n="btnContracts"></button>
+          <button id="open-forms" type="button" data-i18n="btnForms"></button>
+          <button id="open-bookings" type="button" data-i18n="btnBookings"></button>
+          <button id="open-tickets" type="button" data-i18n="btnTickets"></button>
+          <button id="open-surveys" type="button" data-i18n="btnSurveys"></button>
+        </div>
+      </details>
+      <details class="nav-group" data-group="grpFinance">
+        <summary><span data-i18n="grpFinance"></span></summary>
+        <div class="nav-group-items">
+          <button id="open-analytics" type="button" data-i18n="btnAnalytics"></button>
+          <button id="open-catalog" type="button" data-i18n="btnCatalog"></button>
+          <button id="open-time" type="button" data-i18n="btnTime"></button>
+          <button id="open-vendors" type="button" data-i18n="btnVendors"></button>
+          <button id="open-inventory" type="button" data-i18n="btnInventory"></button>
+        </div>
+      </details>
+      <details class="nav-group" data-group="grpPromo">
+        <summary><span data-i18n="grpPromo"></span></summary>
+        <div class="nav-group-items">
+          <button id="open-autonomous" type="button"><span data-i18n="btnAutonomous">Авто-бэклинки</span><span id="autonomous-live-badge" class="auto-live-badge" hidden></span></button>
+          <button id="open-keywords" type="button" data-i18n="btnKeywords"></button>
+          <button id="open-ai-visibility" type="button" data-i18n="btnAiVis"></button>
+          <button id="open-serp" type="button" data-i18n="btnSerp"></button>
+          <button id="open-content-plan" type="button" data-i18n="btnContentPlan"></button>
+          <button id="open-seo" type="button" data-i18n="btnSeo"></button>
+          <button id="open-seo-audit" type="button" data-i18n="btnSeoAudit"></button>
+          <button id="open-growth" type="button" data-i18n="btnGrowth"></button>
+          <button id="open-campaigns" type="button" data-i18n="btnCampaigns"></button>
+          <button id="open-competitors" type="button" data-i18n="btnCompetitors"></button>
+          <button id="open-outreach" type="button" data-i18n="btnOutreach"></button>
+        </div>
+      </details>
+      <details class="nav-group" data-group="grpOperations">
+        <summary><span data-i18n="grpOperations"></span></summary>
+        <div class="nav-group-items">
+          <button id="open-brief" type="button" data-i18n="btnBrief"></button>
+          <button id="open-goals" type="button" data-i18n="btnGoals"></button>
+          <button id="open-okrs" type="button" data-i18n="btnOkrs"></button>
+          <button id="open-processes" type="button" data-i18n="btnProcesses"></button>
+          <button id="open-rules" type="button" data-i18n="btnRules"></button>
+          <button id="open-wiki" type="button" data-i18n="btnWiki"></button>
+          <button id="open-team" type="button" data-i18n="btnTeam"></button>
+          <button id="open-meetings" type="button" data-i18n="btnMeetings"></button>
+        </div>
+      </details>
+      <details class="nav-group" data-group="navSystem">
+        <summary><span data-i18n="navSystem"></span></summary>
+        <div class="nav-group-items">
+          <button id="open-business" type="button" data-i18n="btnBusiness"></button>
+          <button id="open-settings" type="button" data-i18n="btnSettings"></button>
+          <button id="open-webhooks" type="button" data-i18n="btnWebhooks"></button>
+          <button id="open-health" type="button" data-i18n="btnHealth"></button>
+        </div>
+      </details>
+      <button id="btn-seed-demo" type="button" hidden></button>
+      <details id="nav-recent-box" hidden><summary data-i18n="navRecent">Недавние</summary><div id="nav-recent"></div></details>
       </div>
-
+      <button id="open-chat-sidebar" class="nav-home workspace-assistant" type="button"><i aria-hidden="true">✧</i><span data-i18n="btnAiChat">ИИ-советник</span></button>
       <p id="connection" role="status"></p>
     </div>
   </aside>
@@ -132,18 +162,14 @@
   <header class="top">
     <button id="page-back" class="page-back" type="button" aria-label="Назад">←</button>
     <div class="page-title">
-      <h1 id="hub-heading">⚡ Автоматизация бэклинков (24/7)</h1>
-      <p id="hub-hint">Полный автомат: поиск площадок → сабмит в Chrome → проверка LIVE · без расписаний</p>
-      <h1 id="heading" hidden></h1>
-      <p id="page-hint" hidden></p>
+      <h1 id="heading">Обзор</h1>
+      <p id="page-hint"></p>
     </div>
 
     <div class="controls">
       <small id="mode-badge" class="badge" data-state="online" role="status" hidden>Онлайн</small>
-      <button id="top-auto-start" type="button" class="primary">🚀 Запустить на всю ночь</button>
-      <button id="top-auto-stop" type="button" class="auto-stop-btn" hidden>⏹ Остановить</button>
-      <button id="add" type="button" hidden></button>
-      <button id="btn-notifications" type="button" hidden><span id="notif-badge" hidden>0</span></button>
+      <button id="add" type="button" class="primary" data-i18n="btnNewTask">Новая задача</button>
+      <button id="btn-notifications" type="button" class="icon-btn notif-btn" aria-label="Уведомления" title="Уведомления">🔔<span id="notif-badge" class="notif-badge" hidden>0</span></button>
       <button id="btn-theme-quick" type="button" class="icon-btn" title="Переключить тему" aria-label="Toggle theme">☀️</button>
       <button id="btn-prefs-toggle" type="button" class="icon-btn" aria-expanded="false" aria-controls="prefs-drawer" title="Параметры">⚙️</button>
     </div>
@@ -169,7 +195,39 @@
   </header>
 
   <main id="main-workspace" tabindex="-1">
-    <section id="automation-hub" class="auto-hub">
+    <section id="business-overview" class="overview" aria-labelledby="heading">
+      <div class="overview-top">
+        <div>
+          <p id="overview-date" class="overview-date"></p>
+          <h2 id="overview-company"></h2>
+        </div>
+        <button id="refresh-overview" type="button"><span aria-hidden="true">↻</span> <span data-i18n="overviewRefresh">Обновить</span></button>
+      </div>
+      <p id="overview-status" class="overview-status" role="status"></p>
+      <div id="overview-counts" class="overview-counts"></div>
+      <div class="overview-columns">
+        <section class="overview-panel">
+          <h2 data-i18n="overviewAttention">Требует внимания</h2>
+          <div id="overview-attention"></div>
+        </section>
+        <div class="overview-side">
+          <section class="overview-panel">
+            <h2 data-i18n="overviewAgenda">Ближайшие встречи</h2>
+            <div id="overview-agenda"></div>
+            <button type="button" class="overview-text-button" data-overview-route="bookings"><span data-i18n="btnBookings">Запись на встречи</span> <span aria-hidden="true">↗</span></button>
+          </section>
+          <section class="overview-panel">
+            <h2 data-i18n="overviewConnections">Подключения</h2>
+            <div id="overview-connections"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section id="automation-hub" class="auto-hub" hidden>
+      <div class="automation-actions">
+        <button id="top-auto-start" type="button" class="primary">Запустить на всю ночь</button>
+        <button id="top-auto-stop" type="button" class="auto-stop-btn" hidden>Остановить</button>
+      </div>
       <div id="auto-status-banner" class="auto-banner idle">⚪ Остановлен</div>
       <div class="auto-chrome-bar">
         <details id="auto-chrome-details" class="auto-chrome-details">
@@ -288,6 +346,10 @@
     <section id="metrics" class="grid kpis" aria-label="Task summary" data-task-workspace hidden></section>
 
     <section class="board card" aria-labelledby="queue" data-task-workspace hidden>
+      <div id="task-load-error" class="task-load-error" hidden>
+        <span role="status" data-i18n="taskLoadError">Не удалось загрузить задачи.</span>
+        <button id="retry-tasks" type="button" data-i18n="retry">Повторить</button>
+      </div>
       <div class="toolbar board-toolbar">
         <h2 id="queue" data-i18n="taskQueue">Черга задач</h2>
         <div class="row">
@@ -382,6 +444,15 @@
     </details>
   </main>
 
+  <dialog id="share-link-dialog" class="modal" aria-labelledby="share-link-title" data-dialog-mode="modal">
+    <header>
+      <h2 id="share-link-title" data-i18n="shareLinkTitle">Ссылка для копирования</h2>
+      <button id="close-share-link" type="button" data-i18n="close">Закрыть</button>
+    </header>
+    <p data-i18n="shareLinkHint">Выделите ссылку и скопируйте её вручную.</p>
+    <input id="share-link-value" type="url" readonly aria-labelledby="share-link-title">
+  </dialog>
+
   <!-- Command Palette (Ctrl+K) -->
   <dialog id="cmd-palette" class="cmd-dialog" aria-label="Швидкий пошук і команди">
     <div class="cmd-box">
@@ -432,7 +503,7 @@
       <label>Linked deal<select name="dealId"><option value="">No deal</option></select></label>
       <label>Start at<input name="due" type="datetime-local"></label>
       <label>Repeat<select name="repeat"><option value="0">No repeat</option><option value="1">Every 24 hours</option><option value="7">Every 7 days</option><option value="30">Every 30 days</option></select></label>
-      <label class="check"><input type="checkbox" name="automate" checked> Prepare content on schedule</label>
+      <label class="check"><input type="checkbox" name="automate"> Prepare content on schedule</label>
       <div id="workflow-inputs">
         <label>Input data (JSON)<textarea name="inputs" rows="5" maxlength="12000" spellcheck="false">{}</textarea></label>
         <button id="workflow-example" type="button">Insert example</button>
@@ -616,6 +687,7 @@
         <label>Search deals<input id="deal-search" type="search" placeholder="Name, client or contact"></label>
         <select id="deal-activity-filter" aria-label="Следующее действие">
           <option value="">Все сделки</option>
+          <option value="attention">Требуют действия</option>
           <option value="overdue">Просрочено</option>
           <option value="today">На сегодня</option>
           <option value="missing">Без следующего действия</option>
@@ -682,6 +754,7 @@
       <button id="schedule-seo-report" type="button">Create weekly task</button>
     </form>
     <p id="seo-status" role="status"></p>
+    <button id="seo-connect" type="button" data-i18n="seoConnect" hidden>Настроить Search Console</button>
     <section id="seo-results" hidden>
       <p id="seo-period"></p>
       <dl id="seo-totals"></dl>
@@ -930,6 +1003,10 @@
     <section id="fin-tab-invoices">
       <div class="toolbar">
         <button id="new-invoice" type="button" class="primary">＋ New invoice</button>
+        <select id="invoice-status-filter" data-i18n-aria="invoiceFilter">
+          <option value="" data-i18n="invoiceAll">Все счета</option>
+          <option value="overdue" data-i18n="invoiceOverdue">Просроченные</option>
+        </select>
         <a href="/api/export/invoices.csv" class="btn-export">⬇ Export Invoices CSV</a>
       </div>
       <div id="invoices-list" class="card-list"></div>
@@ -952,6 +1029,10 @@
         <div class="line-items-wrap">
           <div class="toolbar"><strong>Line items</strong><button id="add-invoice-item" type="button">＋ Add line</button></div>
           <div id="invoice-items-rows"></div>
+          <div class="invoice-total">
+            <span data-i18n="invoiceTotal">Итого с налогом</span>
+            <output id="invoice-total"></output>
+          </div>
         </div>
         <label>Notes / payment instructions<textarea name="notes" rows="2" maxlength="2000" placeholder="Bank details, payment link, or terms…"></textarea></label>
         <footer>
@@ -1015,8 +1096,14 @@
     </details>
     <div class="toolbar">
       <strong>Time logs</strong>
-      <button id="bill-selected-time" type="button" class="primary">🧾 Bill all unbilled to Invoice</button>
+      <button id="bill-selected-time" type="button" class="primary" aria-expanded="false" aria-controls="time-bill-form" data-i18n="timeBillOpen">Черновик счёта по времени</button>
     </div>
+    <form id="time-bill-form" class="tx-inline-form" hidden>
+      <label><span data-i18n="timeBillClient">Клиент для счёта</span><input name="client" maxlength="160" required></label>
+      <button type="submit" class="primary" data-i18n="timeBillCreate">Создать черновик счёта</button>
+      <button id="time-bill-cancel" type="button" data-i18n="cancelAction">Отмена</button>
+      <p id="time-bill-context"></p>
+    </form>
     <div id="time-entries-list" class="card-list"></div>
     <p id="time-status" role="status"></p>
   </dialog>
@@ -1302,7 +1389,7 @@
       <button type="button" id="close-team">Close</button>
     </header>
     <section id="team-kpis" class="finance-kpis"></section>
-    <form id="team-create-form" class="tx-inline-form">
+    <form id="team-create-form" class="labeled-grid-form">
       <input name="name" placeholder="Full name" maxlength="140" required>
       <input name="role" placeholder="Role (e.g. Designer, PM)" maxlength="120">
       <input name="department" placeholder="Dept (Sales, Ops)" maxlength="80" class="cur-input">
@@ -1313,10 +1400,13 @@
         <option value="part_time">Part-time</option>
         <option value="away">Away</option>
       </select>
-      <input name="hourlyCost" type="number" min="0" step="1" placeholder="Cost/h" class="cur-input">
-      <input name="weeklyHours" type="number" min="0" max="80" value="40" placeholder="h/wk" class="cur-input">
-      <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
-      <button type="submit" class="primary">＋ Add</button>
+      <label><span data-i18n="teamCost">Ставка в час</span><input name="hourlyCost" type="number" min="0" step="0.01"></label>
+      <label><span data-i18n="teamHours">Часов в неделю</span><input name="weeklyHours" type="number" min="0" max="80" value="40"></label>
+      <label><span data-i18n="teamCurrency">Валюта</span><input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}"></label>
+      <div class="team-form-actions">
+        <button id="team-cancel-edit" type="button" data-i18n="cancelAction" hidden>Отмена</button>
+        <button type="submit" class="primary">＋ Add</button>
+      </div>
     </form>
     <div id="team-list" class="card-list"></div>
     <p id="team-status" role="status"></p>
@@ -1325,7 +1415,7 @@
   <!-- Unified Live Notification Center -->
   <dialog id="notifications-dialog" class="modal" aria-labelledby="notif-title">
     <header>
-      <h2 id="notif-title">🔔 Live Notification Center</h2>
+      <h2 id="notif-title" data-i18n="notifications">Уведомления</h2>
       <button type="button" id="close-notifications">Close</button>
     </header>
     <div id="notifications-list" class="card-list"></div>
@@ -1337,7 +1427,10 @@
       <h2 id="projects-title">🗂️ Delivery Projects, Milestones &amp; Budget</h2>
       <button type="button" id="close-projects">Close</button>
     </header>
-    <form id="project-create-form">
+    <div class="project-toolbar">
+      <button id="project-create-toggle" type="button" class="primary" aria-expanded="false" aria-controls="project-create-form" data-i18n="newProject">Новый проект</button>
+    </div>
+    <form id="project-create-form" class="project-create-panel" hidden>
       <div class="deal-fields">
         <label>Project name<input name="name" placeholder="e.g. E-commerce Redesign" maxlength="160" required></label>
         <label>Client<input name="client" maxlength="160"></label>
@@ -1347,10 +1440,13 @@
         <label>Target deadline<input name="dueDate" type="date"></label>
       </div>
       <label>Initial milestones (one per line)<textarea name="milestones" rows="2" placeholder="Kickoff & Discovery&#10;Design Approval&#10;Launch & QA"></textarea></label>
-      <button type="submit" class="primary">＋ Create Project</button>
+      <div class="project-form-actions">
+        <button id="project-create-cancel" type="button" data-i18n="cancelAction">Отмена</button>
+        <button type="submit" class="primary">＋ Create Project</button>
+      </div>
     </form>
-    <div id="projects-list" style="margin-top:12px;max-height:360px;overflow-y:auto;"></div>
     <p id="projects-status" role="status"></p>
+    <div id="projects-list"></div>
   </dialog>
 
   <!-- Outbound Webhooks (Zapier / Make / n8n / Slack inspired) -->
@@ -1429,14 +1525,14 @@
       <button type="button" id="close-inventory">Close</button>
     </header>
     <section id="inventory-kpis" class="finance-kpis"></section>
-    <form id="inventory-form" class="tx-inline-form">
+    <form id="inventory-form" class="labeled-grid-form">
       <input name="name" placeholder="Item / product name" maxlength="160" required>
       <input name="sku" placeholder="SKU (auto)" maxlength="48" class="cur-input">
       <input name="category" placeholder="Category" maxlength="80" class="cur-input">
-      <input name="quantity" type="number" min="0" value="10" placeholder="Qty" class="cur-input">
-      <input name="reorderPoint" type="number" min="0" value="5" placeholder="Min" class="cur-input">
-      <input name="unitCost" type="number" min="0" step="0.01" placeholder="Cost" class="cur-input">
-      <input name="unitPrice" type="number" min="0" step="0.01" placeholder="Price" class="cur-input">
+      <label><span data-i18n="stockQuantity">Остаток</span><input name="quantity" type="number" min="0" value="10"></label>
+      <label><span data-i18n="stockReorder">Порог дозаказа</span><input name="reorderPoint" type="number" min="0" value="5"></label>
+      <label><span data-i18n="stockCost">Себестоимость</span><input name="unitCost" type="number" min="0" step="0.01"></label>
+      <label><span data-i18n="stockPrice">Цена продажи</span><input name="unitPrice" type="number" min="0" step="0.01"></label>
       <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
       <button type="submit" class="primary">＋ Add Item</button>
     </form>
@@ -1451,10 +1547,10 @@
       <button type="button" id="close-vendors">Close</button>
     </header>
     <section id="vendors-kpis" class="finance-kpis"></section>
-    <form id="vendor-form" class="tx-inline-form">
+    <form id="vendor-form" class="labeled-grid-form">
       <input name="name" placeholder="Vendor / SaaS (e.g. AWS, Figma, Agency)" maxlength="160" required>
       <input name="category" placeholder="Category (SaaS, Ads)" maxlength="80" class="cur-input">
-      <input name="monthlyCost" type="number" min="0" step="0.01" placeholder="$/mo" required class="cur-input">
+      <label><span data-i18n="monthlyCost">Расход в месяц</span><input name="monthlyCost" type="number" min="0" step="0.01" required></label>
       <input name="currency" value="USD" maxlength="3" pattern="[A-Za-z]{3}" class="cur-input">
       <input name="renewalDate" type="date" aria-label="Next renewal date">
       <input name="email" type="email" placeholder="Billing email (opt)" maxlength="200">
@@ -1470,14 +1566,14 @@
       <h2 id="campaigns-title">📣 Marketing Campaigns, UTM Builder &amp; Short Links (/go/:slug)</h2>
       <button type="button" id="close-campaigns">Close</button>
     </header>
-    <form id="campaign-form" class="tx-inline-form">
+    <form id="campaign-form" class="labeled-grid-form">
       <input name="name" placeholder="Campaign name (e.g. Black Friday LinkedIn)" maxlength="140" required>
       <input name="slug" placeholder="short-slug (auto)" maxlength="40" class="cur-input">
       <input name="targetUrl" type="url" placeholder="https://yoursite.com/offer" required>
       <input name="source" placeholder="utm_source (linkedin)" maxlength="60" class="cur-input">
       <input name="medium" placeholder="utm_medium (cpc)" maxlength="60" class="cur-input">
-      <input name="spend" type="number" min="0" step="0.01" placeholder="Spend $" class="cur-input">
-      <input name="revenue" type="number" min="0" step="0.01" placeholder="Rev $" class="cur-input">
+      <label><span data-i18n="campaignSpend">Расходы</span><input name="spend" type="number" min="0" step="0.01"></label>
+      <label><span data-i18n="campaignRevenue">Выручка</span><input name="revenue" type="number" min="0" step="0.01"></label>
       <button type="submit" class="primary">＋ Create Link</button>
     </form>
     <div id="campaigns-list" class="card-list"></div>
@@ -1493,7 +1589,7 @@
     <form id="okr-form">
       <div class="deal-fields">
         <label>Objective<input name="title" placeholder="e.g. Scale Inbound Revenue by 2×" maxlength="160" required></label>
-        <label>Quarter<input name="quarter" value="2026-Q4" maxlength="20"></label>
+        <label>Quarter<input name="quarter" maxlength="20"></label>
         <label>Owner<input name="owner" value="CEO" maxlength="80"></label>
       </div>
       <label>Key Results (one per line)<textarea name="keyResults" rows="3" placeholder="Reach $50k MRR&#10;Publish 24 SEO case studies&#10;Achieve NPS > 50"></textarea></label>
@@ -1668,7 +1764,10 @@
   <dialog id="content-dialog" class="modal modal-wide" aria-labelledby="content-title">
     <header><h2 id="content-title" data-pt="cpTitle">📅 Контент-план</h2><button type="button" id="close-content" data-pt="close">Закрыть</button></header>
     <div id="cp-kpis" class="pr-kpis"></div>
-    <form id="cp-form" class="pr-form">
+    <div class="cp-create-toolbar">
+      <button id="cp-create" type="button" class="primary" aria-expanded="false" aria-controls="cp-form" data-pt="addCp" disabled></button>
+    </div>
+    <form id="cp-form" class="pr-form" hidden>
       <div class="pr-fields">
         <label class="wide"><span data-pt="title"></span><input name="title" maxlength="200" required></label>
         <label><span data-pt="type"></span><select name="type"></select></label>
@@ -1681,9 +1780,10 @@
         <label class="full"><span data-pt="notes"></span><textarea name="notes" rows="2" maxlength="4000"></textarea></label>
         <label class="full"><span data-pt="autoPrepare"></span><input name="autoPrepare" type="checkbox"></label>
       </div>
-      <div class="pr-form-actions"><button type="submit" id="cp-submit" class="primary">＋</button><button type="button" id="cp-cancel" hidden data-pt="cancelEdit"></button></div>
+      <div class="pr-form-actions"><button type="submit" id="cp-submit" class="primary">＋</button><button type="button" id="cp-cancel" data-pt="cancelEdit"></button></div>
     </form>
     <p id="cp-status" role="status"></p>
+    <button id="cp-retry" type="button" data-i18n="retry" hidden>Повторить</button>
     <section id="cp-brief" class="pr-panel pr-brief" hidden>
       <div class="pr-brief-head">
         <div><h3 id="cp-brief-title"></h3><small id="cp-brief-source" class="pr-sub"></small></div>

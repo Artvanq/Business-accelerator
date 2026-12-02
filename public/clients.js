@@ -81,12 +81,7 @@ function renderList() {
     copyBtn.type = 'button';
     copyBtn.textContent = '📋 Copy Link';
     copyBtn.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(portalUrl);
-        window.showToast?.('Client portal link copied!');
-      } catch {
-        prompt('Client portal link:', portalUrl);
-      }
+      await window.bizCopyLink(portalUrl, 'Client portal link copied!');
     };
     right.append(copyBtn);
 

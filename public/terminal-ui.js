@@ -493,7 +493,8 @@ let cmdActive = 0;
 function getCommands() {
   const items = [
     { label: '＋ ' + t('btnNewTask'), hint: 'action', run: () => $('#add')?.click() },
-    { label: '🏠 ' + t('navHome'), hint: 'home', run: () => window.bizGoHome?.('') },
+    { label: t('overviewTitle'), hint: 'home', run: () => $('#nav-overview')?.click() },
+    { label: t('navHome'), hint: 'tasks', run: () => window.bizGoHome?.('') },
     { label: '🚀 ' + t('btnPromo'), hint: 'seo', run: () => $('#open-promo')?.click() },
     { label: '🔑 ' + t('btnKeywords'), hint: 'seo', run: () => $('#open-keywords')?.click() },
     { label: '📅 ' + t('btnContentPlan'), hint: 'seo', run: () => $('#open-content-plan')?.click() },
@@ -641,7 +642,7 @@ const notifList = $('#notifications-list');
 async function refreshNotifications(renderModal = false) {
   try {
     const res = await fetch('/api/notifications');
-    if (!res.ok) return;
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (notifBadge) {
       notifBadge.hidden = !data.count;
@@ -652,7 +653,7 @@ async function refreshNotifications(renderModal = false) {
       if (!data.items.length) {
         const p = document.createElement('p');
         p.className = 'muted';
-        p.textContent = 'All clear — no urgent notifications right now.';
+        p.textContent = t('notificationEmpty');
         notifList.append(p);
         return;
       }
@@ -675,7 +676,18 @@ async function refreshNotifications(renderModal = false) {
         notifList.append(row);
       }
     }
-  } catch {}
+  } catch {
+    if (renderModal && notifList) {
+      const message = document.createElement('p');
+      message.setAttribute('role', 'status');
+      message.textContent = t('notificationError');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = t('retry');
+      retry.onclick = () => void refreshNotifications(true);
+      notifList.replaceChildren(message, retry);
+    }
+  }
 }
 
 notifBtn?.addEventListener('click', () => {

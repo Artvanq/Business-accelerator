@@ -149,7 +149,7 @@ form.onsubmit = async event => {
       return { title: row.querySelector('input').value, area: area === 'contract' ? 'deals' : area, ...(area === 'contract' && { documentKind: 'contract' }) };
     });
     await request('processes', { runId, title: fields.title.value, due: fields.due.value ? new Date(fields.due.value).toISOString() : '', dealId: fields.dealId.value, steps });
-    await showOverview();
+    await Promise.all([showOverview(), window.bizRefreshTasks?.()]);
   } catch (error) {
     status.textContent = error.message;
   } finally { submit.disabled = false; }

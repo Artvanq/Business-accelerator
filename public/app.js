@@ -57,6 +57,9 @@ function applyAppLang() {
   for (const option of document.querySelectorAll('#view option')) option.textContent = l.views[option.value] ?? option.textContent;
   const search = document.querySelector('#task-search');
   if (search) search.placeholder = l.search;
+  for (const option of document.querySelectorAll('#editor select[name="area"] option')) {
+    option.textContent = window.bizAreaLabel?.(option.value) ?? areas[option.value];
+  }
 }
 applyAppLang();
 const eventNames = { ...statuses, generated: 'Content prepared', edited: 'Draft updated', failed: 'Preparation failed', linked: 'Deal link updated', rerun: 'Preparation rerun' };
@@ -156,11 +159,13 @@ async function refresh() {
     const result = await api('');
     if (version !== requestVersion) return;
     tasks = result;
+    get('#task-load-error').hidden = true;
     get('#connection').textContent = '● Scheduler connected';
     render();
   } catch {
     if (version !== requestVersion) return;
     get('#connection').textContent = 'Lost connection to scheduler';
+    get('#task-load-error').hidden = false;
   }
 }
 
@@ -236,7 +241,7 @@ function render() {
   list.replaceChildren();
   list.classList.toggle('kanban-board', kanban);
   if (kanban) {
-    const cols = ['scheduled', 'review', 'revision', 'approved', 'done'];
+    const cols = Object.keys(statuses).filter(status => status !== 'cancelled' || visible.some(task => task.status === status));
     for (const statusKey of cols) {
       const col = document.createElement('li');
       col.className = 'kanban-col';
@@ -324,7 +329,7 @@ function render() {
   renderEmptyTasks(entries.length, calendar ? 'calendar' : history ? 'history' : needsAttention ? 'attention' : emptyListState);
 }
 
-function attentionReason(task, now) {
+export function attentionReason(task, now) {
   if (isWaiting(task)) return;
   if (['done', 'cancelled'].includes(task.status)) return;
   const pubEntries = Object.entries(taskPublications(task));
@@ -394,7 +399,7 @@ function open(task, preset = {}) {
     fields.dealId.value = selectedDeal;
     fields.dealId.disabled = Boolean(task?.crmFollowup);
   }).catch(() => {});
-  if (preset.automate === false) fields.automate.checked = false;
+  fields.automate.checked = Boolean(task?.inputs ?? (preset.automate ?? preset.inputs));
   get('#workflow-inputs').hidden = Boolean(task) || !fields.automate.checked;
   get('#workflow-result').hidden = !task?.result;
   get('#workflow-result').open = Boolean(task?.result?.error);
@@ -1027,6 +1032,7 @@ get('#workflow-example').onclick = async () => {
   } catch { get('#error').textContent = 'Could not load the example.'; }
 };
 
+get('#retry-tasks').onclick = refresh;
 get('#add').onclick = () => open();
 get('#add-first-task').onclick = () => open();
 document.addEventListener('crm:open-task', event => open(event.detail.task, event.detail));
@@ -1387,4 +1393,4 @@ window.addEventListener('storage', event => {
 });
 localizeTaskViews();
 window.bizRender = () => { applyAppLang(); localizeTaskViews(); render(); };
-window.bizRefreshTasks = () => { void refresh(); };
+window.bizRefreshTasks = refresh;

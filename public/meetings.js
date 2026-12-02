@@ -55,12 +55,14 @@ function renderMeetings() {
       convBtn.className = 'primary';
       convBtn.textContent = `⚡ Convert ${pendingCount} Action(s) → Tasks`;
       convBtn.onclick = async () => {
+        convBtn.disabled = true;
         try {
           const res = await api(`meetings/${m.id}/convert-tasks`, 'POST', {});
-          statusEl.textContent = `Created ${res.createdCount} scheduled task(s) from "${m.title}".`;
-          await loadMeetings();
+          await Promise.all([loadMeetings(), window.bizRefreshTasks?.()]);
+          statusEl.textContent = `${window.bizNavT('meetingTasksCreated')} ${res.createdCount}`;
           window.dispatchEvent(new CustomEvent('business-os:refresh'));
         } catch (err) { statusEl.textContent = err.message; }
+        finally { convBtn.disabled = false; }
       };
       right.append(convBtn);
     }
@@ -90,7 +92,7 @@ function renderMeetings() {
       ul.className = 'rules-logs';
       for (const a of m.actionItems) {
         const li = document.createElement('li');
-        li.textContent = (a.converted ? '✅ [Task created] ' : '☐ ') + a.text;
+        li.textContent = (a.converted ? '✅ ' : '☐ ') + a.text;
         ul.append(li);
       }
       card.append(ul);

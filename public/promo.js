@@ -175,7 +175,15 @@ const kw = { data: { keywords: [], summary: {}, engines: {} }, sort: 'position',
 const kwDialog = $('#keywords-dialog');
 
 async function loadKeywords() {
-  try { kw.data = await api('keywords'); renderKeywords(); } catch (e) { $('#kw-status').textContent = e.message; }
+  const table = $('#kw-table');
+  table.inert = true;
+  table.setAttribute('aria-busy', 'true');
+  try { kw.data = await api('keywords'); renderKeywords(); }
+  catch (e) { $('#kw-status').textContent = e.message; }
+  finally {
+    table.inert = false;
+    table.removeAttribute('aria-busy');
+  }
 }
 function renderKeywords() {
   applyStatic(kwDialog);
@@ -209,11 +217,23 @@ function renderKeywords() {
     onclick: key ? () => { kw.dir = kw.sort === key ? -kw.dir : 1; kw.sort = key; renderKeywords(); } : null,
   }, t(label), kw.sort === key ? (kw.dir > 0 ? ' ↑' : ' ↓') : '')));
   const body = rows.map(k => {
-    const input = el('input', { type: 'number', min: '0', max: '100', placeholder: t('posPh'), class: 'pr-pos-input', 'aria-label': t('position') });
-    const savePos = async () => {
-      if (input.value === '') return input.focus();
-      try { await api(`keywords/${k.id}/position`, 'POST', { position: Number(input.value) }); await loadKeywords(); } catch (e) { toast(e.message); }
-    };
+    const input = el('input', { type: 'number', min: '0', max: '100', required: true, placeholder: t('posPh'), class: 'pr-pos-input', 'aria-label': t('position') });
+    const saveButton = el('button', { type: 'button', 'aria-label': window.bizNavT('saveKeywordPosition'), onclick: savePos }, t('save'));
+    async function savePos() {
+      if (!input.reportValidity() || saveButton.disabled) return;
+      saveButton.disabled = true;
+      input.disabled = true;
+      const status = $('#kw-status');
+      try {
+        await api(`keywords/${k.id}/position`, 'POST', { position: input.valueAsNumber });
+        status.textContent = '';
+        await loadKeywords();
+      } catch (e) { status.textContent = e.message; }
+      finally {
+        saveButton.disabled = false;
+        input.disabled = false;
+      }
+    }
     input.onkeydown = e => { if (e.key === 'Enter') savePos(); };
     const pos = k.position > 0 ? k.position : k.position === 0 ? t('notRanking') : '—';
     const onTarget = k.position > 0 && k.position <= k.target;
@@ -224,7 +244,7 @@ function renderKeywords() {
       el('td', {}, k.best ?? '—'), el('td', {}, k.target), el('td', {}, num(k.volume)), el('td', {}, num(k.estClicks)),
       el('td', {}, el('button', { type: 'button', class: 'pr-spark-btn', title: t('chOpen'), onclick: () => openChart(k) }, sparkline(k.history))),
       el('td', { class: k.lastChecked && Date.now() - k.lastChecked < 7 * 86400_000 ? '' : 'pr-stale' }, fmtDate(k.lastChecked)),
-      el('td', { class: 'pr-actions' }, input, el('button', { type: 'button', title: t('position'), onclick: savePos }, t('save')),
+      el('td', { class: 'pr-actions' }, input, saveButton,
         el('button', { type: 'button', class: 'del-btn', title: t('del'), onclick: async () => {
           if (!confirm(t('confirmDel', { x: k.phrase }))) return;
           try { await api('keywords/' + k.id, 'DELETE'); await loadKeywords(); } catch (e) { toast(e.message); }
@@ -626,13 +646,25 @@ $('#close-ai-visibility').onclick = () => avDialog.close();
 avDialog.addEventListener('close', () => clearTimeout(av.poll));
 
 /* ---------- Content plan ---------- */
-const cp = { data: { items: [], summary: {}, types: [], channels: [], statuses: [] }, view: localStorage.getItem('biz_cp_view') || 'board', month: new Date(), editId: null };
+const cp = { data: { items: [], summary: {}, types: [], channels: [], statuses: [] }, loaded: false, view: localStorage.getItem('biz_cp_view') || 'board', month: new Date(), editId: null };
 const cpDialog = $('#content-dialog');
 
 async function loadContent() {
-  try { cp.data = await api('content-plan'); renderContent(); } catch (e) { $('#cp-status').textContent = e.message; }
+  const status = $('#cp-status');
+  const retry = $('#cp-retry');
+  retry.hidden = true;
+  status.textContent = 'Loading…';
+  try {
+    cp.data = await api('content-plan');
+    cp.loaded = true;
+    status.textContent = '';
+    renderContent();
+  } catch (e) {
+    status.textContent = e.message;
+    retry.hidden = false;
+  }
 }
-function setCpForm(item) {
+function setCpForm(item, publishDate = '', show = Boolean(item)) {
   const f = $('#cp-form');
   cp.editId = item?.id ?? null;
   f.elements.autoPrepare.checked = item?.autoPrepare === true;
@@ -640,8 +672,10 @@ function setCpForm(item) {
     if (f[name]) f[name].value = item?.[name] ?? (name === 'type' ? 'article' : name === 'channel' ? 'blog' : name === 'status' ? 'idea' : '');
   }
   $('#cp-submit').textContent = item ? t('saveCp') : t('addCp');
-  $('#cp-cancel').hidden = !item;
-  if (item) { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); f.title.focus(); }
+  f.hidden = !show;
+  $('#cp-create').setAttribute('aria-expanded', String(show));
+  if (publishDate) f.elements.publishDate.value = publishDate;
+  if (show) f.elements.title.focus();
 }
 function cpCard(item) {
   const L1 = L[lang()];
@@ -653,7 +687,11 @@ function cpCard(item) {
     el('div', { class: 'pr-sub' }, [fmtIso(item.publishDate), item.keyword ? '🔑 ' + item.keyword : '', item.owner ? '👤 ' + item.owner : ''].filter(Boolean).join(' · ')),
     el('div', { class: 'pr-card-actions' },
       item.taskId ? el('span', { class: 'pr-sub ok' }, t('hasTask')) : el('button', { type: 'button', onclick: async () => {
-        try { await api(`content-plan/${item.id}/task`, 'POST', {}); toast(t('taskMade')); await loadContent(); } catch (e) { toast(e.message); }
+        try {
+          await api(`content-plan/${item.id}/task`, 'POST', {});
+          await Promise.all([loadContent(), window.bizRefreshTasks?.()]);
+          toast(t('taskMade'));
+        } catch (e) { toast(e.message); }
       } }, t('makeTask')),
       el('button', { type: 'button', class: item.brief ? 'pr-has-brief' : '', onclick: () => openBrief(item) }, item.brief ? t('briefHas') : t('briefBtn')),
       el('button', { type: 'button', title: 'Edit', onclick: () => setCpForm(item) }, t('edit')),
@@ -677,6 +715,11 @@ function dropZone(node, onDrop) {
 }
 function renderContent() {
   applyStatic(cpDialog);
+  for (const b of cpDialog.querySelectorAll('[data-cp-view]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.cpView === cp.view));
+  }
+  $('#cp-create').disabled = !cp.loaded;
+  if (!cp.loaded) return;
   const L1 = L[lang()];
   const s = cp.data.summary || {};
   $('#cp-kpis').replaceChildren(
@@ -688,9 +731,8 @@ function renderContent() {
   fillSelect(f.channel, cp.data.channels.map(x => [x, L1.channels[x] || x]));
   fillSelect(f.status, cp.data.statuses.map(x => [x, L1.statuses[x] || x]));
   $('#cp-submit').textContent = cp.editId ? t('saveCp') : t('addCp');
-  for (const b of cpDialog.querySelectorAll('[data-cp-view]')) b.setAttribute('aria-pressed', String(b.dataset.cpView === cp.view));
   const host = $('#cp-view');
-  if (!cp.data.items.length) { host.replaceChildren(el('p', { class: 'muted' }, t('noCp'))); return; }
+  if (!cp.data.items.length && cp.view !== 'calendar') { host.replaceChildren(el('p', { class: 'muted' }, t('noCp'))); return; }
   if (cp.view === 'board') {
     host.replaceChildren(el('div', { class: 'pr-board' }, cp.data.statuses.map(st => {
       const col = el('div', { class: 'pr-col' }, el('h3', {}, L1.statuses[st], el('small', {}, ' ' + (s.counts?.[st] ?? 0))), ...cp.data.items.filter(i => i.status === st).map(cpCard));
@@ -708,9 +750,14 @@ function renderContent() {
     for (let d = 1; d <= daysIn; d++) {
       const iso = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const items = cp.data.items.filter(i => i.publishDate === iso);
-      const cell = el('div', { class: 'pr-day' + (iso === todayIso ? ' today' : '') }, el('span', { class: 'pr-daynum' }, d),
+      const createForDate = el('button', {
+        type: 'button',
+        class: 'pr-daynum',
+        'aria-label': t('addCp') + ' · ' + new Date(m.getFullYear(), m.getMonth(), d).toLocaleDateString(lang(), { dateStyle: 'long' }),
+        onclick: () => setCpForm(null, iso, true),
+      }, d);
+      const cell = el('div', { class: 'pr-day' + (iso === todayIso ? ' today' : '') }, createForDate,
         ...items.map(i => el('button', { type: 'button', class: 'pr-cal-item st-' + i.status + (i.overdue ? ' overdue' : ''), draggable: 'true', title: `${L1.statuses[i.status]} · ${L1.channels[i.channel]}`, onclick: () => setCpForm(i), ondragstart: e => e.dataTransfer.setData('text/plain', i.id) }, i.title)));
-      cell.ondblclick = () => { setCpForm(null); $('#cp-form').publishDate.value = iso; $('#cp-form').title.focus(); };
       dropZone(cell, item => item.publishDate !== iso && moveItem(item, item.status, iso));
       cells.push(cell);
     }
@@ -730,14 +777,19 @@ function renderContent() {
 }
 $('#cp-form').onsubmit = async e => {
   e.preventDefault();
+  const submit = $('#cp-submit');
+  submit.disabled = true;
   const fd = Object.fromEntries(new FormData(e.target));
   fd.autoPrepare = e.target.elements.autoPrepare.checked;
   try {
     if (cp.editId) await api('content-plan/' + cp.editId, 'PUT', fd); else await api('content-plan', 'POST', fd);
-    setCpForm(null); $('#cp-status').textContent = ''; await loadContent();
+    setCpForm(null); $('#cp-create').focus(); $('#cp-status').textContent = ''; await loadContent();
   } catch (err) { $('#cp-status').textContent = err.message; }
+  finally { submit.disabled = false; }
 };
-$('#cp-cancel').onclick = () => setCpForm(null);
+$('#cp-create').onclick = () => { if ($('#cp-form').hidden) setCpForm(null, '', true); else $('#cp-form').elements.title.focus(); };
+$('#cp-cancel').onclick = () => { setCpForm(null); $('#cp-create').focus(); };
+$('#cp-retry').onclick = loadContent;
 for (const b of cpDialog.querySelectorAll('[data-cp-view]')) b.onclick = () => { cp.view = b.dataset.cpView; localStorage.setItem('biz_cp_view', cp.view); renderContent(); };
 $('#open-content-plan').onclick = async () => { cpDialog.showModal(); renderContent(); await loadContent(); };
 $('#close-content').onclick = () => cpDialog.close();

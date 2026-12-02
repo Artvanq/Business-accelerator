@@ -32,7 +32,12 @@ function renderCampaigns() {
     const shortUrl = `${location.origin}/go/${c.slug}`;
     const left = document.createElement('div');
     const title = document.createElement('strong');
-    title.textContent = `${c.name} · /go/${c.slug}`;
+    title.textContent = c.name;
+    const link = document.createElement('a');
+    link.href = shortUrl;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = '/go/' + c.slug;
     const sub = document.createElement('div');
     sub.className = 'fin-sub';
     sub.textContent = [
@@ -42,17 +47,16 @@ function renderCampaigns() {
       c.cpc > 0 ? `CPC: ${c.cpc}` : '',
       c.roas > 0 ? `ROAS: ${c.roas}×` : '',
     ].filter(Boolean).join(' · ');
-    left.append(title, sub);
+    left.append(title, sub, link);
 
     const right = document.createElement('div');
     right.className = 'fin-actions';
 
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
-    copyBtn.textContent = '📋 Copy /go/' + c.slug;
+    copyBtn.textContent = window.bizNavT('copyCampaignLink');
     copyBtn.onclick = async () => {
-      try { await navigator.clipboard.writeText(shortUrl); window.showToast?.('Short link copied!'); }
-      catch { prompt('Short link:', shortUrl); }
+      await window.bizCopyLink(shortUrl, 'Short link copied!');
     };
 
     const delBtn = document.createElement('button');

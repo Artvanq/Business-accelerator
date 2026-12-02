@@ -52,8 +52,7 @@ function renderForms() {
       copyBtn.type = 'button';
       copyBtn.textContent = '📋 Copy URL';
       copyBtn.onclick = async () => {
-        try { await navigator.clipboard.writeText(url); window.showToast?.('Lead form URL copied!'); }
-        catch { prompt('Lead form URL:', url); }
+        await window.bizCopyLink(url, 'Lead form URL copied!');
       };
       right.append(copyBtn);
 

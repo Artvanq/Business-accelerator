@@ -16,6 +16,7 @@ let pipelineTasks;
 let pipelineVersion = 0;
 let editing;
 let analyticsVersion = 0;
+let linkedTasksVersion = 0;
 
 const activityLabels = {
   ru: { label: 'Следующее действие', all: 'Все сделки', overdue: 'Просрочено', today: 'На сегодня', missing: 'Без следующего действия', upcoming: 'Запланировано', schedule: 'Назначить контакт', unavailable: 'Не удалось загрузить следующие действия.' },
@@ -25,7 +26,7 @@ const activityLabels = {
 };
 const activityOrder = { overdue: 0, today: 1, missing: 2, upcoming: 3 };
 
-function nextDealActivities(dealList, taskList, now = new Date()) {
+export function nextDealActivities(dealList, taskList, now = new Date()) {
   const openDeals = new Map(dealList.filter(deal => !['won', 'lost'].includes(deal.stage)).map(deal => [deal.id, deal]));
   const next = new Map();
   for (const task of taskList) {
@@ -76,15 +77,21 @@ function drawPipeline() {
   activityFilter.disabled = !pipelineTasks;
   const counts = new Map();
   for (const activity of activities.values()) counts.set(activity.state, (counts.get(activity.state) ?? 0) + 1);
+  counts.set('attention', (counts.get('missing') ?? 0) + (counts.get('overdue') ?? 0));
   for (const option of activityFilter.options) {
-    option.textContent = option.value ? labels[option.value] + ' (' + (counts.get(option.value) ?? 0) + ')' : labels.all;
+    const label = option.value === 'attention' ? window.bizNavT('dealNeedsAction') : labels[option.value];
+    option.textContent = option.value ? label + ' (' + (counts.get(option.value) ?? 0) + ')' : labels.all;
   }
   const container = get('#deal-stages');
   container.replaceChildren();
   for (const [key, title] of Object.entries(pipeline)) {
-    const items = deals.filter(deal => deal.stage === key &&
-      (!pipelineTasks || !activityFilter.value || activities.get(deal.id)?.state === activityFilter.value) &&
-      [deal.title, deal.client, deal.email, deal.phone].some(value => String(value ?? '').toLocaleLowerCase().includes(term)));
+    const items = deals.filter(deal => {
+      const state = activities.get(deal.id)?.state;
+      const selected = activityFilter.value;
+      const matchesActivity = selected === 'attention' ? ['missing', 'overdue'].includes(state) : state === selected;
+      return deal.stage === key && (!pipelineTasks || !selected || matchesActivity) &&
+        [deal.title, deal.client, deal.email, deal.phone].some(value => String(value ?? '').toLocaleLowerCase().includes(term));
+    });
     items.sort((a, b) => {
       const left = activities.get(a.id);
       const right = activities.get(b.id);
@@ -110,6 +117,7 @@ function drawPipeline() {
           ...(key === 'lost' ? { lossReason: deal.lossReason || '' } : {}),
         });
         deals = deals.map(d => d.id === updated.id ? updated : d);
+        void window.bizRefreshTasks?.();
         if (dialog.open && !pipelineView.hidden) await showPipeline();
         window.dispatchEvent(new CustomEvent('business-os:refresh'));
       } catch (err) {
@@ -122,10 +130,22 @@ function drawPipeline() {
     const totals = new Map();
     for (const deal of items) {
       if (deal.amount !== null) totals.set(deal.currency, (totals.get(deal.currency) ?? 0) + deal.amount);
-      const label = [deal.title, deal.client, deal.amount !== null ? money(deal.amount, deal.currency) : ''].filter(Boolean);
       const card = document.createElement('div');
       card.className = 'deal-pipeline-card';
-      const cardBtn = button(label.join(' · '), () => openDeal(deal));
+      const cardBtn = button('', () => openDeal(deal));
+      cardBtn.className = 'deal-card-main';
+      const name = document.createElement('strong');
+      name.textContent = deal.title;
+      const client = document.createElement('span');
+      client.className = 'deal-card-client';
+      client.textContent = deal.client;
+      cardBtn.append(name, client);
+      if (deal.amount !== null) {
+        const amount = document.createElement('span');
+        amount.className = 'deal-card-amount';
+        amount.textContent = money(deal.amount, deal.currency);
+        cardBtn.append(amount);
+      }
       cardBtn.draggable = true;
       cardBtn.ondragstart = e => {
         e.dataTransfer.setData('text/plain', deal.id);
@@ -143,9 +163,9 @@ function drawPipeline() {
       card.append(cardBtn);
       if (activity?.task) {
         const task = activity.task;
-        card.append(button(task.title + ' · ' + date.format(task.due), () => openTask({ task }, true)));
+        card.append(button(task.title + ' · ' + date.format(task.due), () => openTask({ task })));
       } else if (activity?.state === 'missing') {
-        card.append(button(labels.schedule, () => openTask({ deal, area: 'ops', title: labels.schedule + ' · ' + deal.client, automate: false }, true)));
+        card.append(button(labels.schedule, () => openTask({ deal, area: 'ops', title: labels.schedule + ' · ' + deal.client, automate: false })));
       }
       section.append(card);
     }
@@ -202,18 +222,23 @@ async function openDeal(deal) {
   form.hidden = false;
   status.textContent = '';
   if (!deal) return;
-  const tasks = get('#deal-tasks');
   const history = get('#deal-history');
-  tasks.replaceChildren();
   history.replaceChildren();
   for (const event of [...deal.history].reverse()) {
     const entry = document.createElement('li');
     entry.textContent = [pipeline[event.stage], date.format(event.at), event.followup && 'Auto-task on ' + date.format(event.followup.due)].filter(Boolean).join(' · ');
     history.append(entry);
   }
+  await loadLinkedTasks(deal);
+}
+
+async function loadLinkedTasks(deal) {
+  const version = ++linkedTasksVersion;
+  const tasks = get('#deal-tasks');
+  tasks.replaceChildren();
   try {
     const linked = (await api('tasks')).filter(task => task.dealId === deal.id).sort((a, b) => a.due - b.due);
-    if (editing !== deal || form.hidden) return;
+    if (version !== linkedTasksVersion || editing !== deal || form.hidden || !dialog.open) return;
     for (const task of linked) {
       const entry = document.createElement('li');
       entry.append(button(task.title + ' · ' + date.format(task.due), () => openTask({ task })));
@@ -225,7 +250,7 @@ async function openDeal(deal) {
       tasks.append(entry);
     }
   } catch (error) {
-    if (editing === deal && !form.hidden) status.textContent = error.message;
+    if (version === linkedTasksVersion && editing === deal && !form.hidden && dialog.open) status.textContent = error.message;
   }
 }
 
@@ -310,8 +335,7 @@ async function showAnalytics() {
   }
 }
 
-function openTask(detail, keepPipeline = false) {
-  if (!keepPipeline) dialog.close();
+function openTask(detail) {
   document.dispatchEvent(new CustomEvent('crm:open-task', { detail }));
 }
 
@@ -335,9 +359,14 @@ activityFilter.onchange = drawPipeline;
 window.addEventListener('biz:lang', () => { if (dialog.open && !pipelineView.hidden) drawPipeline(); });
 const taskEditor = get('#editor');
 taskEditor.addEventListener('close', () => {
-  if (!taskEditor.open && dialog.open && !pipelineView.hidden) void showPipeline();
+  if (taskEditor.open || !dialog.open) return;
+  if (!pipelineView.hidden) void showPipeline();
+  else if (!form.hidden && editing) void loadLinkedTasks(editing);
 });
-get('#deal-followup').onclick = () => openTask({ deal: editing, area: 'ops', title: 'Contact client: ' + editing.client });
+get('#deal-followup').onclick = () => {
+  const { schedule } = activityLabels[window.BIZ_LANG] ?? activityLabels.ru;
+  openTask({ deal: editing, area: 'ops', title: schedule + ' · ' + editing.client });
+};
 get('#deal-estimate').onclick = () => openTask({ deal: editing, area: 'deals', title: 'Quote: ' + editing.title });
 get('#deal-contract').onclick = () => openTask({ deal: editing, area: 'deals', documentKind: 'contract', title: 'Contract: ' + editing.title });
 get('#deal-invoice').onclick = () => {
@@ -359,6 +388,7 @@ form.onsubmit = async event => {
     values.currency = values.currency.toUpperCase();
     if (target) values.version = target.version;
     const saved = await api(target ? 'deals/' + target.id : 'deals', target ? 'PUT' : 'POST', values);
+    void window.bizRefreshTasks?.();
     if (dialog.open && editing === target && !form.hidden) {
       void openDeal(saved);
       status.textContent = 'Deal saved.';

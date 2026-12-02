@@ -69,8 +69,7 @@ function renderSurveys() {
       copyBtn.type = 'button';
       copyBtn.textContent = '📋 Copy Link';
       copyBtn.onclick = async () => {
-        try { await navigator.clipboard.writeText(url); window.showToast?.('Survey link copied!'); }
-        catch { prompt('Survey link:', url); }
+        await window.bizCopyLink(url, 'Survey link copied!');
       };
       right.append(copyBtn);
 

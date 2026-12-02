@@ -4,11 +4,13 @@ const statusEl = $('#finance-status');
 const periodSel = $('#finance-period');
 const kpisEl = $('#finance-kpis');
 const invListEl = $('#invoices-list');
+const invoiceFilter = $('#invoice-status-filter');
 const invForm = $('#invoice-form');
 const invItemsRows = $('#invoice-items-rows');
 const txForm = $('#tx-form');
 const txListEl = $('#tx-list');
 const txCatSel = $('#tx-category');
+const t = key => window.bizNavT(key);
 
 let state = { summary: null, statuses: {}, categories: { income: [], expense: [] }, invoices: [], transactions: [] };
 let editingInvoice = null;
@@ -25,7 +27,7 @@ async function api(path, method = 'GET', input) {
 
 function money(amount, currency = 'USD') {
   try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
+    return new Intl.NumberFormat(document.documentElement.lang, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
   } catch {
     return `${Number(amount || 0).toFixed(2)} ${currency}`;
   }
@@ -79,14 +81,17 @@ function renderKpis() {
 
 function renderInvoices() {
   invListEl.replaceChildren();
-  if (!state.invoices.length) {
+  const invoices = invoiceFilter.value
+    ? state.invoices.filter(invoice => invoice.effectiveStatus === invoiceFilter.value)
+    : state.invoices;
+  if (!invoices.length) {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = 'No invoices yet. Create your first invoice or generate one from a CRM deal.';
+    p.textContent = invoiceFilter.value ? t('invoiceNoOverdue') : 'No invoices yet. Create your first invoice or generate one from a CRM deal.';
     invListEl.append(p);
     return;
   }
-  for (const inv of state.invoices) {
+  for (const inv of invoices) {
     const row = document.createElement('div');
     row.className = 'fin-row';
     const left = document.createElement('div');
@@ -195,22 +200,44 @@ function renderTransactions() {
   }
 }
 
+function updateInvoiceTotal() {
+  const cents = [...invItemsRows.children].reduce((sum, row) => {
+    const qty = row.querySelector('.li-qty').valueAsNumber || 0;
+    const price = row.querySelector('.li-price').valueAsNumber || 0;
+    return sum + Math.round(qty * price * 100);
+  }, 0);
+  const tax = invForm.elements.taxRate.valueAsNumber || 0;
+  const currency = invForm.elements.currency.value.trim().toUpperCase();
+  $('#invoice-total').value = money((cents + Math.round(cents * (tax / 100))) / 100, currency);
+  const rows = [...invItemsRows.children];
+  for (const row of rows) row.querySelector('.li-del').disabled = rows.length === 1;
+}
+
 function addLineItemRow(item = { description: '', qty: 1, unitPrice: 0 }) {
   const row = document.createElement('div');
   row.className = 'line-item-row';
   row.innerHTML = `
-    <input class="li-desc" placeholder="Service or product description" maxlength="200" required>
-    <input class="li-qty" type="number" min="0.01" step="any" placeholder="Qty" required>
-    <input class="li-price" type="number" min="0" step="any" placeholder="Unit price" required>
-    <button type="button" class="li-del" title="Remove">×</button>
+    <label class="li-description"><span></span><input class="li-desc" maxlength="200" required></label>
+    <label><span></span><input class="li-qty" type="number" min="0.01" step="any" required></label>
+    <label><span></span><input class="li-price" type="number" min="0" step="any" required></label>
+    <button type="button" class="li-del">×</button>
   `;
+  for (const [index, key] of ['invoiceItem', 'invoiceQty', 'invoicePrice'].entries()) {
+    row.querySelectorAll('label span')[index].textContent = t(key);
+  }
   row.querySelector('.li-desc').value = item.description ?? '';
   row.querySelector('.li-qty').value = item.qty ?? 1;
   row.querySelector('.li-price').value = item.unitPrice ?? 0;
-  row.querySelector('.li-del').onclick = () => {
-    if (invItemsRows.children.length > 1) row.remove();
+  const remove = row.querySelector('.li-del');
+  remove.title = t('invoiceRemove');
+  remove.setAttribute('aria-label', remove.title);
+  remove.onclick = () => {
+    row.remove();
+    updateInvoiceTotal();
   };
   invItemsRows.append(row);
+  updateInvoiceTotal();
+  return row;
 }
 
 function openInvoiceForm(inv = null, preset = null) {
@@ -265,22 +292,31 @@ dialog.querySelectorAll('[data-fin-tab]').forEach(btn => {
   btn.onclick = () => switchTab(btn.dataset.finTab);
 });
 
-$('#open-finance').onclick = async () => {
+async function openFinance(invoiceId) {
   dialog.showModal();
   closeInvoiceForm();
   switchTab('invoices');
   txForm.elements.date.value = new Date().toISOString().slice(0, 10);
   await loadFinance();
-};
+  if (!invoiceId || !dialog.open) return;
+  const invoice = state.invoices.find(item => item.id === invoiceId);
+  if (invoice) openInvoiceForm(invoice);
+}
+$('#open-finance').onclick = () => openFinance();
+document.addEventListener('overview:invoice', event => void openFinance(event.detail));
+invoiceFilter.onchange = renderInvoices;
 $('#close-finance').onclick = () => dialog.close();
 periodSel.onchange = () => loadFinance();
 $('#new-invoice').onclick = () => openInvoiceForm(null);
-$('#add-invoice-item').onclick = () => addLineItemRow();
+$('#add-invoice-item').onclick = () => addLineItemRow().querySelector('.li-desc').focus();
+invForm.addEventListener('input', updateInvoiceTotal);
 $('#cancel-invoice-form').onclick = closeInvoiceForm;
 txForm.elements.type.onchange = populateTxCategories;
 
 invForm.onsubmit = async e => {
   e.preventDefault();
+  const submit = invForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
   statusEl.textContent = 'Saving…';
   try {
     const items = [...invItemsRows.querySelectorAll('.line-item-row')].map(r => ({
@@ -309,6 +345,8 @@ invForm.onsubmit = async e => {
     window.dispatchEvent(new CustomEvent('business-os:refresh'));
   } catch (err) {
     statusEl.textContent = err.message;
+  } finally {
+    submit.disabled = false;
   }
 };
 

@@ -4,6 +4,8 @@ const statusEl = $('#tickets-status');
 const kpisEl = $('#tickets-kpis');
 const listEl = $('#tickets-list');
 const createForm = $('#ticket-create-form');
+const label = key => window.bizNavT(key);
+let expandedTicket;
 
 let state = { priorities: {}, statuses: {}, summary: null, tickets: [] };
 
@@ -45,6 +47,8 @@ function renderTickets() {
   for (const t of state.tickets) {
     const row = document.createElement('div');
     row.className = 'fin-row';
+    const card = document.createElement('section');
+    card.className = 'ticket-card';
     const left = document.createElement('div');
     const title = document.createElement('strong');
     title.textContent = `${t.number} · ${t.subject} (${t.client})`;
@@ -63,27 +67,70 @@ function renderTickets() {
     right.className = 'fin-actions';
 
     const statusSel = document.createElement('select');
+    statusSel.setAttribute('aria-label', label('ticketStatus'));
     for (const [k, v] of Object.entries(state.statuses)) {
       statusSel.add(new Option(v, k, false, k === t.status));
     }
     statusSel.onchange = async () => {
+      statusSel.disabled = true;
       try {
         await api(`tickets/${t.id}/status`, 'POST', { status: statusSel.value });
         await loadTickets();
-      } catch (err) { statusEl.textContent = err.message; }
+        window.dispatchEvent(new CustomEvent('business-os:refresh'));
+      } catch (err) { statusSel.value = t.status; statusEl.textContent = err.message; }
+      finally { statusSel.disabled = false; }
     };
     right.append(statusSel);
 
     const replyBtn = document.createElement('button');
     replyBtn.type = 'button';
     replyBtn.textContent = '💬 Reply';
-    replyBtn.onclick = async () => {
-      const body = prompt(`Add reply to ${t.number} (${t.subject}):`);
+    const thread = document.createElement('div');
+    thread.className = 'ticket-thread';
+    thread.hidden = expandedTicket !== t.id;
+    replyBtn.setAttribute('aria-expanded', String(!thread.hidden));
+    const history = document.createElement('ol');
+    history.className = 'ticket-history';
+    for (const message of t.messages ?? []) {
+      const item = document.createElement('li');
+      const author = document.createElement('strong');
+      author.textContent = message.author;
+      const text = document.createElement('p');
+      text.textContent = message.body;
+      item.append(author, text);
+      history.append(item);
+    }
+    const reply = document.createElement('form');
+    const bodyField = document.createElement('textarea');
+    bodyField.rows = 3;
+    bodyField.required = true;
+    bodyField.maxLength = 4000;
+    const bodyLabel = document.createElement('label');
+    bodyLabel.textContent = label('ticketReply');
+    bodyLabel.append(bodyField);
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.textContent = label('ticketSaveReply');
+    reply.append(bodyLabel, save);
+    if (history.childElementCount) thread.append(history);
+    thread.append(reply);
+    replyBtn.onclick = () => {
+      thread.hidden = !thread.hidden;
+      expandedTicket = thread.hidden ? undefined : t.id;
+      replyBtn.setAttribute('aria-expanded', String(!thread.hidden));
+      if (!thread.hidden) bodyField.focus();
+    };
+    reply.onsubmit = async event => {
+      event.preventDefault();
+      const body = bodyField.value.trim();
       if (!body) return;
+      save.disabled = true;
       try {
         await api(`tickets/${t.id}/reply`, 'POST', { body, author: 'Support Team' });
+        expandedTicket = t.id;
         await loadTickets();
       } catch (err) { statusEl.textContent = err.message; }
+      finally { save.disabled = false; }
     };
     right.append(replyBtn);
 
@@ -97,7 +144,8 @@ function renderTickets() {
     right.append(delBtn);
 
     row.append(left, right);
-    listEl.append(row);
+    card.append(row, thread);
+    listEl.append(card);
   }
 }
 

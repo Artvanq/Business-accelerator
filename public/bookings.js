@@ -52,8 +52,7 @@ function renderBookings() {
       copyBtn.type = 'button';
       copyBtn.textContent = '📋 Copy Link';
       copyBtn.onclick = async () => {
-        try { await navigator.clipboard.writeText(url); window.showToast?.('Booking link copied!'); }
-        catch { prompt('Booking link:', url); }
+        await window.bizCopyLink(url, 'Booking link copied!');
       };
       right.append(copyBtn);
 

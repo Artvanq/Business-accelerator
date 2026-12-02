@@ -66,8 +66,7 @@ function renderProposals() {
     copyBtn.type = 'button';
     copyBtn.textContent = '📋 Copy Link';
     copyBtn.onclick = async () => {
-      try { await navigator.clipboard.writeText(url); window.showToast?.('Proposal link copied!'); }
-      catch { prompt('Proposal link:', url); }
+      await window.bizCopyLink(url, 'Proposal link copied!');
     };
     right.append(copyBtn);
 

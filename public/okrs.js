@@ -3,6 +3,11 @@ const dialog = $('#okrs-dialog');
 const statusEl = $('#okrs-status');
 const listEl = $('#okrs-list');
 const form = $('#okr-form');
+const t = key => window.bizNavT(key);
+
+function currentQuarter(now = new Date()) {
+  return `${now.getFullYear()}-Q${Math.floor(now.getMonth() / 3) + 1}`;
+}
 
 let state = { objectives: [] };
 
@@ -72,14 +77,44 @@ function renderOkrs() {
       const updBtn = document.createElement('button');
       updBtn.type = 'button';
       updBtn.textContent = 'Update';
-      updBtn.onclick = async () => {
-        const val = prompt(`New value for "${kr.title}" (target ${kr.target} ${kr.unit}):`, String(kr.current));
-        if (val === null) return;
-        try { await api(`okrs/${obj.id}/kr/${kr.id}`, 'POST', { current: Number(val) }); await loadOkrs(); }
-        catch (err) { statusEl.textContent = err.message; }
+      updBtn.setAttribute('aria-expanded', 'false');
+      const progressForm = document.createElement('form');
+      progressForm.className = 'okr-progress-form';
+      progressForm.hidden = true;
+      const label = document.createElement('label');
+      label.textContent = t('okrValue');
+      const value = document.createElement('input');
+      value.type = 'number';
+      value.step = 'any';
+      value.required = true;
+      value.value = kr.current;
+      label.append(value);
+      const save = document.createElement('button');
+      save.type = 'submit';
+      save.textContent = 'Save';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.textContent = t('cancelAction');
+      function showEditor(open) {
+        progressForm.hidden = !open;
+        updBtn.setAttribute('aria-expanded', String(open));
+        if (open) value.focus();
+        else updBtn.focus();
+      }
+      updBtn.onclick = () => showEditor(progressForm.hidden);
+      cancel.onclick = () => { value.value = kr.current; showEditor(false); };
+      progressForm.onsubmit = async event => {
+        event.preventDefault();
+        save.disabled = true;
+        try {
+          await api(`okrs/${obj.id}/kr/${kr.id}`, 'POST', { current: value.valueAsNumber });
+          await loadOkrs();
+        } catch (err) { statusEl.textContent = err.message; }
+        finally { save.disabled = false; }
       };
+      progressForm.append(label, save, cancel);
       krRow.append(krTitle, updBtn);
-      krsWrap.append(krRow);
+      krsWrap.append(krRow, progressForm);
     }
 
     card.append(head, bar, krsWrap);
@@ -97,6 +132,7 @@ async function loadOkrs() {
 }
 
 $('#open-okrs').onclick = async () => {
+  if (!form.elements.quarter.value) form.elements.quarter.value = currentQuarter();
   dialog.showModal();
   await loadOkrs();
 };
@@ -113,7 +149,7 @@ form.onsubmit = async e => {
       keyResults: form.elements.keyResults.value,
     });
     form.reset();
-    form.elements.quarter.value = '2026-Q4';
+    form.elements.quarter.value = currentQuarter();
     await loadOkrs();
   } catch (err) { statusEl.textContent = err.message; }
 };

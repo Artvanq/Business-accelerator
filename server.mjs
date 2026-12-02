@@ -896,6 +896,7 @@ const assets = new Map([
   ['/goals.js', ['goals.js', 'text/javascript; charset=utf-8']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/overview.js', ['overview.js', 'text/javascript; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/settings.js', ['settings.js', 'text/javascript; charset=utf-8']],
   ['/crm.js', ['crm.js', 'text/javascript; charset=utf-8']],
@@ -958,12 +959,46 @@ const chromeGmailRoute = '/api/outreach/chrome-gmail';
 const chromeGmailOrigin = 'chrome-extension://phaaaabhojbgaigmcgacglhhjkmdjeio';
 let lastTick;
 const server = createServer(async (request, response) => {
-  const localHost = '127.0.0.1:' + port;
-  const allowedOrigin = request.url === chromeGmailRoute ? chromeGmailOrigin : 'http://' + localHost;
-  if (request.headers.host !== localHost || (request.headers.origin && request.headers.origin !== allowedOrigin)) {
+  const allowedHosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
+  const allowedOrigins = request.url === chromeGmailRoute
+    ? new Set([chromeGmailOrigin])
+    : new Set(['http://127.0.0.1:' + port, 'http://localhost:' + port]);
+  if (!allowedHosts.has(request.headers.host) || (request.headers.origin && !allowedOrigins.has(request.headers.origin))) {
     return json(response, 403, { error: 'Access is allowed only from the local dashboard address' });
   }
-  const asset = assets.get(request.url);
+  const reqPath = (request.url || '/').split('?')[0];
+  if (request.method === 'GET' && (reqPath === '/' || reqPath === '/index.html')) {
+    try {
+      const content = await readFile(new URL('./dist/index.html', import.meta.url));
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return response.end(content);
+    } catch {
+      // Fall back to legacy public/index.html if dist is not built
+    }
+  }
+  if (request.method === 'GET' && reqPath === '/legacy') {
+    const content = await readFile(new URL('./public/index.html', import.meta.url));
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+    return response.end(content);
+  }
+  const distAsset = request.method === 'GET' && reqPath.match(/^\/assets\/([a-zA-Z0-9._-]+)$/);
+  if (distAsset) {
+    const name = distAsset[1];
+    const mime = name.endsWith('.js') ? 'text/javascript; charset=utf-8'
+      : name.endsWith('.css') ? 'text/css; charset=utf-8'
+      : name.endsWith('.svg') ? 'image/svg+xml; charset=utf-8'
+      : name.endsWith('.png') ? 'image/png'
+      : 'application/octet-stream';
+    try {
+      const content = await readFile(new URL('./dist/assets/' + name, import.meta.url));
+      response.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      return response.end(content);
+    } catch (error) {
+      if (error.code === 'ENOENT') return json(response, 404, { error: 'Asset not found' });
+      return json(response, 500, { error: 'Could not load asset' });
+    }
+  }
+  const asset = assets.get(reqPath);
   if (asset && request.method === 'GET') {
     try {
       const content = await readFile(new URL('./public/' + asset[0], import.meta.url));
@@ -1417,6 +1452,7 @@ const server = createServer(async (request, response) => {
         wiki: { total: wiki.list().length },
         aiProviders: listAiProviders(settings),
         aiPreferences: readAiPreferences(settings),
+        searchConsoleConfigured: searchConsoleConfigured(settings),
         scheduler: { online: true, startedAt, lastTick: lastTick ?? null },
       });
     }
@@ -1987,6 +2023,13 @@ const server = createServer(async (request, response) => {
     if (teamMatch && request.method === 'DELETE') {
       return team.remove(teamMatch[1])
         ? json(response, 200, { deleted: true })
+        : json(response, 404, { error: 'Team member not found' });
+    }
+    if (teamMatch && request.method === 'PUT') {
+      const input = await body(request);
+      const member = team.find(teamMatch[1]);
+      return member
+        ? json(response, 200, team.upsert(input, member))
         : json(response, 404, { error: 'Team member not found' });
     }
     if (request.url === '/api/notifications' && request.method === 'GET') {
@@ -2678,6 +2721,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.url === '/api/search-console' && request.method === 'POST') {
       const input = await body(request);
+      if (!searchConsoleConfigured(settings)) {
+        return json(response, 409, { code: 'search_console_not_configured', error: 'Google Search Console is not configured' });
+      }
       return json(response, 200, await searchConsoleReport(settings, input.days));
     }
     const telegramMatch = request.url?.match(/^\/api\/tasks\/([a-f0-9-]{36})\/telegram$/);

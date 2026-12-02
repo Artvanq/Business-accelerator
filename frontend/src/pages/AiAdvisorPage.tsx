@@ -1,0 +1,271 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Sparkles, Send, Trash2, Paperclip, X, Bot, User, Loader2 } from 'lucide-react';
+import { api } from '../lib/api';
+import { Button } from '../components/ui';
+import { useToast } from '../components/Toast';
+
+interface Msg {
+  role: 'user' | 'assistant';
+  content: string;
+  images?: string[];
+}
+
+const STARTERS = [
+  'Сделай краткий разбор текущего состояния бизнеса: воронка, финансы и задачи',
+  'Какие 3 приоритетные задачи принесут максимум выручки на этой неделе?',
+  'Напиши сильное коммерческое предложение для нового клиента',
+  'Проанализируй риски и узкие места в текущих сделках',
+];
+
+export function AiAdvisorPage() {
+  const toast = useToast();
+  const [personas, setPersonas] = useState<any[]>([]);
+  const [providers, setProviders] = useState<any[]>([]);
+  const [persona, setPersona] = useState('advisor');
+  const [provider, setProvider] = useState('');
+
+  const personaName = (p: any) =>
+    typeof p?.name === 'string' ? p.name : p?.name?.ru || p?.name?.en || p?.name?.uk || p?.id || '';
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [input, setInput] = useState('');
+  const [attachments, setAttachments] = useState<Array<{ name: string; dataUrl: string }>>([]);
+  const [sending, setSending] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    api
+      .get('/api/chat/personas')
+      .then(res => {
+        const list = res.personas || [];
+        setPersonas(list);
+        if (list[0]?.id) setPersona(list[0].id);
+        setProviders(res.providers || []);
+        setProvider(res.preferences?.provider || res.providers?.find((p: any) => p.configured)?.id || '');
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, sending]);
+
+  function attachFiles(files: FileList | null) {
+    if (!files) return;
+    Array.from(files)
+      .filter(f => f.type.startsWith('image/'))
+      .slice(0, 4)
+      .forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          setAttachments(prev => [...prev, { name: file.name, dataUrl: String(reader.result || '') }]);
+        };
+        reader.readAsDataURL(file);
+      });
+  }
+
+  async function sendMessage(textOverride?: string) {
+    const text = (textOverride ?? input).trim();
+    if (!text && attachments.length === 0) return;
+    const userMsg: Msg = { role: 'user', content: text, images: attachments.map(a => a.dataUrl) };
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
+    setInput('');
+    const currentAttachments = attachments;
+    setAttachments([]);
+    setSending(true);
+    try {
+      const res = await api.post('/api/chat', {
+        persona,
+        provider: provider || undefined,
+        message: text,
+        history: messages.map(m => ({ role: m.role, content: m.content })),
+        images: currentAttachments.map(a => ({ name: a.name, dataUrl: a.dataUrl })),
+      });
+      setMessages([
+        ...nextHistory,
+        { role: 'assistant', content: res.reply || res.text || res.message || 'Нет ответа от ИИ' },
+      ]);
+    } catch (err: any) {
+      toast(err.message, 'error');
+      setMessages([
+        ...nextHistory,
+        { role: 'assistant', content: `Ошибка запроса к ИИ: ${err.message}` },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="surface-card rounded-xl flex flex-col h-[calc(100vh-116px)] overflow-hidden">
+      {/* Header */}
+      <div className="px-4 py-3 border-b border-zinc-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto">
+          {personas.map(p => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPersona(p.id)}
+              className={`px-2.5 h-7 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                persona === p.id
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                  : 'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800/70'
+              }`}
+            >
+              {personaName(p)}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <select
+            value={provider}
+            onChange={e => setProvider(e.target.value)}
+            aria-label="Провайдер ИИ"
+            className="h-7 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-xs text-zinc-700 dark:text-zinc-200"
+          >
+            {providers.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.label} {!p.configured ? '(не настроен)' : ''}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setMessages([])}
+            title="Очистить историю"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        {messages.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-violet-500/20 border border-emerald-500/20 flex items-center justify-center text-emerald-500 mb-3">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              ИИ-советник с живыми данными бизнеса
+            </h2>
+            <p className="text-xs text-zinc-500 mt-1 mb-5">
+              Видит ваши сделки, финансы, задачи и профиль компании. Можно вставлять скриншоты через Ctrl+V.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
+              {STARTERS.map(s => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => void sendMessage(s)}
+                  className="text-left p-3 rounded-xl border border-zinc-200/80 dark:border-white/[0.07] hover:border-emerald-500/40 hover:bg-zinc-50 dark:hover:bg-white/[0.03] text-xs text-zinc-700 dark:text-zinc-300 transition-all cursor-pointer leading-relaxed"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          messages.map((m, idx) => (
+            <div key={idx} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              {m.role === 'assistant' && (
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5">
+                  <Bot className="w-4 h-4" />
+                </div>
+              )}
+              <div
+                className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap ${
+                  m.role === 'user'
+                    ? 'bg-emerald-500 text-zinc-950 font-medium'
+                    : 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-white/[0.06] text-zinc-900 dark:text-zinc-100'
+                }`}
+              >
+                {m.images && m.images.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {m.images.map((src, i) => (
+                      <img key={i} src={src} alt="" className="max-h-40 rounded-lg border border-black/10" />
+                    ))}
+                  </div>
+                )}
+                {m.content}
+              </div>
+              {m.role === 'user' && (
+                <div className="w-7 h-7 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center shrink-0 mt-0.5">
+                  <User className="w-4 h-4" />
+                </div>
+              )}
+            </div>
+          ))
+        )}
+        {sending && (
+          <div className="flex items-center gap-2 text-xs text-zinc-500">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-500" />
+            <span>ИИ анализирует данные бизнеса…</span>
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {/* Composer */}
+      <div className="p-3 border-t border-zinc-200/70 dark:border-white/[0.06] bg-zinc-50/70 dark:bg-zinc-950/40">
+        {attachments.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {attachments.map((a, idx) => (
+              <div key={idx} className="relative group">
+                <img src={a.dataUrl} alt={a.name} className="h-14 rounded-lg border border-zinc-700" />
+                <button
+                  type="button"
+                  onClick={() => setAttachments(prev => prev.filter((_, i) => i !== idx))}
+                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-zinc-900 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex items-end gap-2">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={e => attachFiles(e.target.files)}
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            title="Прикрепить изображение"
+            className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <Paperclip className="w-4 h-4" />
+          </button>
+          <textarea
+            rows={1}
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onPaste={e => {
+              const items = e.clipboardData?.files;
+              if (items && items.length > 0) attachFiles(items);
+            }}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void sendMessage();
+              }
+            }}
+            placeholder="Задайте вопрос по бизнесу или вставьте скриншот (Ctrl+V)…"
+            className="flex-1 min-h-[36px] max-h-32 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-emerald-500/60 resize-none"
+          />
+          <Button variant="primary" size="md" loading={sending} onClick={() => void sendMessage()}>
+            <Send className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
