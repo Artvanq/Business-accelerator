@@ -36,16 +36,55 @@ const STARTERS = [
   'Проанализируй риски и узкие места в текущих сделках',
 ];
 
+const STORAGE_KEY = 'biz_ai_chat_histories_v1';
+const PERSONA_KEY = 'biz_ai_chat_persona_v1';
+
+function loadHistories(): Record<string, Msg[]> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveHistories(histories: Record<string, Msg[]>) {
+  const trimmed: Record<string, Msg[]> = {};
+  for (const [k, list] of Object.entries(histories)) {
+    if (!Array.isArray(list) || !list.length) continue;
+    trimmed[k] = list.slice(-60).map(m => ({
+      ...m,
+      // Avoid blowing up localStorage with raw base64 data URLs; keep server /api/chat/uploads URLs
+      images: m.images?.filter(src => typeof src === 'string' && !src.startsWith('data:')),
+    }));
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Fallback: keep last 20 messages per persona without images
+    try {
+      const compact: Record<string, Msg[]> = {};
+      for (const [k, list] of Object.entries(trimmed)) {
+        compact[k] = list.slice(-20).map(({ images: _img, ...rest }) => rest);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+    } catch {}
+  }
+}
+
 export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisorPageProps) {
   const toast = useToast();
   const [personas, setPersonas] = useState<any[]>([]);
   const [providers, setProviders] = useState<any[]>([]);
-  const [persona, setPersona] = useState('advisor');
+  const [persona, setPersona] = useState<string>(() => localStorage.getItem(PERSONA_KEY) || 'advisor');
   const [provider, setProvider] = useState('');
 
   const personaName = (p: any) =>
     typeof p?.name === 'string' ? p.name : p?.name?.ru || p?.name?.en || p?.name?.uk || p?.id || '';
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [histories, setHistories] = useState<Record<string, Msg[]>>(() => loadHistories());
+  const messages = histories[persona] || [];
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<Array<{ name: string; dataUrl: string }>>([]);
   const [sending, setSending] = useState(false);
@@ -53,13 +92,31 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  function setPersonaMessages(targetPersona: string, updater: Msg[] | ((prev: Msg[]) => Msg[])) {
+    setHistories(prev => {
+      const current = prev[targetPersona] || [];
+      const nextList = typeof updater === 'function' ? updater(current) : updater;
+      const next = { ...prev, [targetPersona]: nextList };
+      saveHistories(next);
+      return next;
+    });
+  }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PERSONA_KEY, persona);
+    } catch {}
+  }, [persona]);
+
   useEffect(() => {
     api
       .get('/api/chat/personas')
       .then(res => {
         const list = res.personas || [];
         setPersonas(list);
-        if (list[0]?.id) setPersona(list[0].id);
+        if (list.length && !list.some((p: any) => p.id === persona)) {
+          setPersona(list[0].id);
+        }
         setProviders(res.providers || []);
         setProvider(
           res.preferences?.defaultProvider ||
@@ -92,33 +149,40 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
   async function sendMessage(textOverride?: string) {
     const text = (textOverride ?? input).trim();
     if (!text && attachments.length === 0) return;
+    const activePersona = persona;
+    const prevMessages = histories[activePersona] || [];
     const userMsg: Msg = { role: 'user', content: text, images: attachments.map(a => a.dataUrl) };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    const nextHistory = [...prevMessages, userMsg];
+    setPersonaMessages(activePersona, nextHistory);
     setInput('');
     const currentAttachments = attachments;
     setAttachments([]);
     setSending(true);
     try {
       const res = await api.post('/api/chat', {
-        persona,
+        persona: activePersona,
         provider: provider || undefined,
         message: text,
-        history: messages.map(m => ({ role: m.role, content: m.content })),
+        history: prevMessages.map(m => ({ role: m.role, content: m.content })),
         images: currentAttachments.map(a => ({ name: a.name, dataUrl: a.dataUrl })),
       });
-      setMessages([
-        ...nextHistory,
+      const persistedUserImages = Array.isArray(res.uploadedImages) && res.uploadedImages.length
+        ? res.uploadedImages.map((u: any) => u.url).filter(Boolean)
+        : userMsg.images;
+      const updatedHistory = [
+        ...prevMessages,
+        { ...userMsg, images: persistedUserImages },
         {
-          role: 'assistant',
+          role: 'assistant' as const,
           content: res.reply || res.text || res.message || 'Нет ответа от ИИ',
           points: Array.isArray(res.points) ? res.points : [],
           actions: Array.isArray(res.actions) ? res.actions : [],
         },
-      ]);
+      ];
+      setPersonaMessages(activePersona, updatedHistory);
     } catch (err: any) {
       toast(err.message, 'error');
-      setMessages([
+      setPersonaMessages(activePersona, [
         ...nextHistory,
         { role: 'assistant', content: `Ошибка запроса к ИИ: ${err.message}` },
       ]);
@@ -128,7 +192,7 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
   }
 
   function markActionDone(msgIdx: number, actionId: string) {
-    setMessages(prev =>
+    setPersonaMessages(persona, prev =>
       prev.map((m, i) =>
         i !== msgIdx
           ? m
@@ -233,7 +297,7 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setMessages([])}
+            onClick={() => setPersonaMessages(persona, [])}
             title="Очистить историю"
           >
             <Trash2 className="w-3.5 h-3.5" />
