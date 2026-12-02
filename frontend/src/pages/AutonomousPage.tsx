@@ -169,7 +169,7 @@ export function AutonomousPage({
                 : 'Автономный раннер остановлен'}
             </div>
             <div className="text-xs text-zinc-500">
-              Chrome 9222: {chromeInfo?.connected ? `${chromePages.length} открытых вкладок` : 'не подключён'} · Очередь: {queueList.length} · Циклов: {state?.cyclesDone || 0}
+              Chrome 9229: {chromeInfo?.connected ? `${chromePages.length} открытых вкладок` : 'не подключён'} · Очередь: {queueList.length} · Циклов: {state?.cyclesDone || 0}
               {!running && state?.stopReason ? ` · ${state.stopReason}` : ''}
             </div>
           </div>
@@ -216,7 +216,7 @@ export function AutonomousPage({
             size="sm"
             loading={busy === 'chrome-open'}
             onClick={() =>
-              runAction('chrome-open', () => api.post('/api/autonomous/chrome/open', {}), 'Chrome агента (9222) запущен')
+              runAction('chrome-open', () => api.post('/api/autonomous/chrome/open', {}), 'Chrome агента (9229) запущен')
             }
           >
             <Globe className="w-3.5 h-3.5" /> Chrome агента

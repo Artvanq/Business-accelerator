@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { cliProviders, detectCliProvider } from './ai-cli.mjs';
 import { approveConfirmationEmails, fetchRecentConfirmationMails } from './autonomous-mail.mjs';
 
-const PERSISTENT_CHROME_PORT = 9222;
+const PERSISTENT_CHROME_PORT = 9229;
 const PERSISTENT_CHROME_URL = `http://127.0.0.1:${PERSISTENT_CHROME_PORT}`;
 const MAX_OPEN_CAPTCHA_TABS = 10;
 
@@ -30,8 +30,20 @@ function findChromeExecutable() {
   return '';
 }
 
+async function isChromeCdpReady() {
+  try {
+    const res = await fetch(`${PERSISTENT_CHROME_URL}/json/version`, { signal: AbortSignal.timeout(1500) });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => null);
+    return Boolean(data && typeof data.Browser === 'string');
+  } catch {
+    return false;
+  }
+}
+
 async function getChromePages() {
   try {
+    if (!(await isChromeCdpReady())) return null;
     const res = await fetch(`${PERSISTENT_CHROME_URL}/json/list`, { signal: AbortSignal.timeout(2000) });
     if (!res.ok) return null;
     const list = await res.json();
@@ -42,9 +54,24 @@ async function getChromePages() {
   }
 }
 
-let agyMcpConfigured = true;
+let agyMcpConfigured = false;
 function ensureAgyBrowserUrlMcp() {
-  // Keep user's configured chrome-devtools MCP (--autoConnect) intact.
+  if (agyMcpConfigured) return;
+  try {
+    const { installed, path } = detectCliProvider('agy-cli');
+    if (!installed || !path) return;
+    const list = spawnSync(path, ['mcp', 'list'], { encoding: 'utf8', windowsHide: true, timeout: 10_000 });
+    const out = `${list.stdout || ''}\n${list.stderr || ''}`;
+    if (!out.includes(`--browserUrl=${PERSISTENT_CHROME_URL}`) && !out.includes(`--browserUrl ${PERSISTENT_CHROME_URL}`)) {
+      spawnSync(path, ['mcp', 'remove', 'chrome-devtools'], { windowsHide: true, timeout: 10_000 });
+      spawnSync(
+        path,
+        ['mcp', 'add', 'chrome-devtools', '--', 'npx', '-y', 'chrome-devtools-mcp@latest', `--browserUrl=${PERSISTENT_CHROME_URL}`],
+        { windowsHide: true, timeout: 15_000 }
+      );
+    }
+    agyMcpConfigured = true;
+  } catch {}
 }
 
 async function ensurePersistentChrome(profileDir) {
@@ -53,23 +80,23 @@ async function ensurePersistentChrome(profileDir) {
   if (pages !== null) return pages;
 
   const chromePath = findChromeExecutable();
-  if (!chromePath) return [];
+  if (!chromePath) return null;
   mkdirSync(profileDir, { recursive: true });
   const child = spawn(chromePath, [
+    '--remote-debugging-address=127.0.0.1',
     `--remote-debugging-port=${PERSISTENT_CHROME_PORT}`,
     `--user-data-dir=${profileDir}`,
     '--no-first-run',
     '--no-default-browser-check',
-    'about:blank',
   ], { detached: true, stdio: 'ignore' });
   child.unref();
 
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 25; i++) {
     await new Promise(r => setTimeout(r, 300));
     pages = await getChromePages();
     if (pages !== null) return pages;
   }
-  return [];
+  return null;
 }
 
 const DEFAULT_GOAL = [
@@ -464,6 +491,9 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, getImapConf
     let mailTab = null;
     if (providerId === 'agy-cli') {
       const pages = await ensurePersistentChrome(chromeProfileDir);
+      if (pages === null) {
+        throw new Error(`Chrome агента не отвечает на ${PERSISTENT_CHROME_URL}/json/version. Нажмите «Chrome агента» или запустите restart-business.bat.`);
+      }
       mailTab = pages.find(isMailTab) || null;
       openTabsCount = pages.filter(p => p.url && p.url !== 'about:blank' && !p.url.startsWith('chrome://') && !isMailTab(p)).length;
     }
@@ -921,15 +951,17 @@ export function autonomousRunner(folder, { getBusiness, getOutreach, getImapConf
 
   async function snapshotWithChrome() {
     const base = snapshot();
-    let chromeTabs = { connected: false, count: 0, max: MAX_OPEN_CAPTCHA_TABS, pages: [] };
+    let chromeTabs = { connected: false, count: 0, max: MAX_OPEN_CAPTCHA_TABS, pages: [], port: PERSISTENT_CHROME_PORT };
     try {
-      const res = await fetch(`${PERSISTENT_CHROME_URL}/json/list`, { signal: AbortSignal.timeout(500) });
-      if (res.ok) {
-        const list = await res.json();
-        const real = (Array.isArray(list) ? list : [])
-          .filter(item => item?.type === 'page' && item.url && item.url !== 'about:blank' && !item.url.startsWith('devtools://') && !item.url.startsWith('chrome://'))
-          .map(item => ({ id: String(item.id || ''), title: String(item.title || item.url).slice(0, 100), url: String(item.url) }));
-        chromeTabs = { connected: true, count: real.length, max: MAX_OPEN_CAPTCHA_TABS, pages: real };
+      if (await isChromeCdpReady()) {
+        const res = await fetch(`${PERSISTENT_CHROME_URL}/json/list`, { signal: AbortSignal.timeout(500) });
+        if (res.ok) {
+          const list = await res.json();
+          const real = (Array.isArray(list) ? list : [])
+            .filter(item => item?.type === 'page' && item.url && item.url !== 'about:blank' && !item.url.startsWith('devtools://') && !item.url.startsWith('chrome://'))
+            .map(item => ({ id: String(item.id || ''), title: String(item.title || item.url).slice(0, 100), url: String(item.url) }));
+          chromeTabs = { connected: true, count: real.length, max: MAX_OPEN_CAPTCHA_TABS, pages: real, port: PERSISTENT_CHROME_PORT };
+        }
       }
     } catch {}
     return { ...base, chromeTabs };

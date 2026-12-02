@@ -50,11 +50,11 @@ function ensureAgyAutoConnectMcp(agyPath) {
       timeout: 10_000,
     });
     const out = `${list.stdout || ''}\n${list.stderr || ''}`;
-    if (!out.includes('--autoConnect') || out.includes('--browserUrl=http://127.0.0.1:9222')) {
+    if (!out.includes('chrome-devtools') || out.includes('--browserUrl=http://127.0.0.1:9222')) {
       spawnSync(agyPath, ['mcp', 'remove', 'chrome-devtools'], { windowsHide: true, timeout: 10_000 });
       spawnSync(
         agyPath,
-        ['mcp', 'add', 'chrome-devtools', '--', 'npx', '-y', 'chrome-devtools-mcp@latest', '--autoConnect'],
+        ['mcp', 'add', 'chrome-devtools', '--', 'npx', '-y', 'chrome-devtools-mcp@latest', '--browserUrl=http://127.0.0.1:9229'],
         { windowsHide: true, timeout: 15_000 }
       );
     }
