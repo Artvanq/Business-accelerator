@@ -41,7 +41,8 @@ export function AutonomousPage({
     model: '',
     maxCycles: 0,
     goal: '',
-    autoRotate: false,
+    rotateStrategies: false,
+    autoResume: true,
   });
   const [cfgLoaded, setCfgLoaded] = useState(false);
 
@@ -56,7 +57,8 @@ export function AutonomousPage({
           model: s.model || s.config?.model || '',
           maxCycles: Number(s.maxCycles ?? s.config?.maxCycles ?? 0),
           goal: s.goal || s.config?.goal || '',
-          autoRotate: Boolean(s.autoRotate ?? s.config?.autoRotate),
+          rotateStrategies: Boolean(s.rotateStrategies ?? s.config?.rotateStrategies),
+          autoResume: s.autoResume !== false,
         });
         setCfgLoaded(true);
       }
@@ -544,15 +546,26 @@ export function AutonomousPage({
             />
           </Field>
 
-          <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={cfg.autoRotate}
-              onChange={e => setCfg({ ...cfg, autoRotate: e.target.checked })}
-              className="rounded accent-emerald-500"
-            />
-            Авто-ротация 4 SEO-стратегий (каждые 2 цикла)
-          </label>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cfg.rotateStrategies}
+                onChange={e => setCfg({ ...cfg, rotateStrategies: e.target.checked })}
+                className="rounded accent-emerald-500"
+              />
+              Авто-ротация 4 SEO-стратегий (каждые 2 цикла)
+            </label>
+            <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cfg.autoResume}
+                onChange={e => setCfg({ ...cfg, autoResume: e.target.checked })}
+                className="rounded accent-emerald-500"
+              />
+              Автопродолжение после перезапуска сервера
+            </label>
+          </div>
 
           <Field label="Инструкция для агента">
             <textarea
