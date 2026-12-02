@@ -12,6 +12,7 @@ import {
   Radar,
   Play,
   Save,
+  Trash2,
 } from 'lucide-react';
 import type { RouteId } from '../types';
 import { api } from '../lib/api';
@@ -125,6 +126,36 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
       toast('Материал добавлен в контент-план');
       setCpForm({ title: '', channel: 'blog', type: 'article', status: 'idea', keyword: '', autoPrepare: true });
       setCpOpen(false);
+      await loadAll();
+    } catch (err: any) {
+      toast(err.message, 'error');
+    }
+  }
+
+  async function deleteKeyword(id: string) {
+    try {
+      await api.del(`/api/keywords/${id}`);
+      toast('Ключевое слово удалено');
+      await loadAll();
+    } catch (err: any) {
+      toast(err.message, 'error');
+    }
+  }
+
+  async function updateContentStatus(item: any, status: string) {
+    try {
+      await api.put(`/api/content-plan/${item.id}`, { ...item, status });
+      toast('Статус материала обновлён');
+      await loadAll();
+    } catch (err: any) {
+      toast(err.message, 'error');
+    }
+  }
+
+  async function deleteContent(id: string) {
+    try {
+      await api.del(`/api/content-plan/${id}`);
+      toast('Материал удалён');
       await loadAll();
     } catch (err: any) {
       toast(err.message, 'error');
@@ -257,6 +288,7 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
                   <th className="text-left font-medium px-4 py-3">Целевая страница</th>
                   <th className="text-right font-medium px-4 py-3">Позиция</th>
                   <th className="text-right font-medium px-4 py-3">Динамика</th>
+                  <th className="text-right font-medium px-4 py-3 w-12"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
@@ -277,6 +309,16 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
                         ) : (
                           <span className="text-xs text-zinc-500">—</span>
                         )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void deleteKeyword(k.id)}
+                          title="Удалить ключ"
+                          className="p-1 rounded text-zinc-400 hover:text-rose-500 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -300,15 +342,38 @@ export function PromoPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) 
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {content.map((c: any) => (
-              <div key={c.id} className="surface-card rounded-xl p-4 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">{c.title}</h3>
-                  <Badge tone={c.status === 'published' ? 'emerald' : 'sky'}>{c.status}</Badge>
+              <div key={c.id} className="surface-card rounded-xl p-4 space-y-2.5 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">{c.title}</h3>
+                    <button
+                      type="button"
+                      onClick={() => void deleteContent(c.id)}
+                      title="Удалить материал"
+                      className="p-1 rounded text-zinc-400 hover:text-rose-500 shrink-0 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="text-xs text-zinc-500 flex flex-wrap gap-2">
+                    <span>{c.channel}</span>
+                    {(c.keyword || c.targetKeyword) && <span>· {c.keyword || c.targetKeyword}</span>}
+                    {c.publishDate && <span>· {formatDate(c.publishDate)}</span>}
+                  </div>
                 </div>
-                <div className="text-xs text-zinc-500 flex flex-wrap gap-2">
-                  <span>{c.channel}</span>
-                  {(c.keyword || c.targetKeyword) && <span>· {c.keyword || c.targetKeyword}</span>}
-                  {c.publishDate && <span>· {formatDate(c.publishDate)}</span>}
+                <div className="pt-2 border-t border-zinc-100 dark:border-white/[0.05] flex items-center justify-between gap-2">
+                  <select
+                    value={c.status || 'idea'}
+                    onChange={e => void updateContentStatus(c, e.target.value)}
+                    className="h-7 rounded-md border border-zinc-200 dark:border-zinc-800 bg-transparent px-2 text-xs text-zinc-700 dark:text-zinc-300"
+                  >
+                    <option value="idea" className="bg-zinc-900">Идея</option>
+                    <option value="writing" className="bg-zinc-900">В работе</option>
+                    <option value="review" className="bg-zinc-900">На проверке</option>
+                    <option value="scheduled" className="bg-zinc-900">Запланировано</option>
+                    <option value="published" className="bg-zinc-900">Опубликовано</option>
+                  </select>
+                  <Badge tone={c.status === 'published' ? 'emerald' : 'sky'}>{c.status}</Badge>
                 </div>
               </div>
             ))}

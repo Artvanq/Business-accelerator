@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles, Send, Trash2, Paperclip, X, Bot, User, Loader2, Check, ArrowUpRight, Rocket } from 'lucide-react';
+import { Sparkles, Send, Trash2, Paperclip, X, Bot, User, Loader2, Check, ArrowUpRight, Rocket, Copy } from 'lucide-react';
 import type { RouteId } from '../types';
 import { api } from '../lib/api';
 import { Button } from '../components/ui';
+import { Markdown } from '../components/Markdown';
 import { useToast } from '../components/Toast';
 
 interface ChatAction {
@@ -38,6 +39,7 @@ const STARTERS = [
 
 const STORAGE_KEY = 'biz_ai_chat_histories_v1';
 const PERSONA_KEY = 'biz_ai_chat_persona_v1';
+const PROVIDER_KEY = 'biz_ai_chat_provider_v1';
 
 function loadHistories(): Record<string, Msg[]> {
   try {
@@ -79,7 +81,7 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
   const [personas, setPersonas] = useState<any[]>([]);
   const [providers, setProviders] = useState<any[]>([]);
   const [persona, setPersona] = useState<string>(() => localStorage.getItem(PERSONA_KEY) || 'advisor');
-  const [provider, setProvider] = useState('');
+  const [provider, setProvider] = useState<string>(() => localStorage.getItem(PROVIDER_KEY) || '');
 
   const personaName = (p: any) =>
     typeof p?.name === 'string' ? p.name : p?.name?.ru || p?.name?.en || p?.name?.uk || p?.id || '';
@@ -109,6 +111,12 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
   }, [persona]);
 
   useEffect(() => {
+    try {
+      if (provider) localStorage.setItem(PROVIDER_KEY, provider);
+    } catch {}
+  }, [provider]);
+
+  useEffect(() => {
     api
       .get('/api/chat/personas')
       .then(res => {
@@ -117,13 +125,19 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
         if (list.length && !list.some((p: any) => p.id === persona)) {
           setPersona(list[0].id);
         }
-        setProviders(res.providers || []);
-        setProvider(
-          res.preferences?.defaultProvider ||
-            res.preferences?.provider ||
-            res.providers?.find((p: any) => p.configured)?.id ||
-            ''
-        );
+        const provs = res.providers || [];
+        setProviders(provs);
+        const saved = localStorage.getItem(PROVIDER_KEY);
+        if (saved && provs.some((p: any) => p.id === saved)) {
+          setProvider(saved);
+        } else {
+          setProvider(
+            res.preferences?.defaultProvider ||
+              res.preferences?.provider ||
+              provs.find((p: any) => p.configured)?.id ||
+              ''
+          );
+        }
       })
       .catch(() => {});
   }, []);
@@ -340,12 +354,25 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
                 </div>
               )}
               <div
-                className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap ${
+                className={`group/msg relative max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-emerald-500 text-zinc-950 font-medium'
+                    ? 'bg-emerald-500 text-zinc-950 font-medium whitespace-pre-wrap'
                     : 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-white/[0.06] text-zinc-900 dark:text-zinc-100'
                 }`}
               >
+                {m.role === 'assistant' && m.content && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(m.content);
+                      toast('Ответ скопирован');
+                    }}
+                    title="Скопировать ответ"
+                    className="absolute top-2 right-2 p-1 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-white/[0.08] opacity-0 group-hover/msg:opacity-100 transition-opacity cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 {m.images && m.images.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-2">
                     {m.images.map((src, i) => (
@@ -353,7 +380,7 @@ export function AiAdvisorPage({ onNavigate, onReload, onQuickCreate }: AiAdvisor
                     ))}
                   </div>
                 )}
-                {m.content}
+                {m.role === 'assistant' ? <Markdown text={m.content} /> : m.content}
                 {m.role === 'assistant' && m.points && m.points.length > 0 && (
                   <ul className="mt-2.5 pt-2.5 border-t border-zinc-200/70 dark:border-white/[0.06] space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
                     {m.points.map((pt, i) => (

@@ -18,6 +18,20 @@ import {
   CornerDownLeft,
 } from 'lucide-react';
 import type { RouteId } from '../types';
+import { api } from '../lib/api';
+
+const TARGET_ROUTE_MAP: Record<string, RouteId> = {
+  '#open-crm': 'crm',
+  '#open-clients': 'clients',
+  '#open-proposals': 'clients',
+  '#open-finance': 'finance',
+  '#open-projects': 'projects',
+  '#open-tickets': 'tasks',
+  '#open-wiki': 'projects',
+  '#open-competitors': 'promo',
+  '#open-keywords': 'promo',
+  '#open-content-plan': 'promo',
+};
 
 interface CommandItem {
   id: string;
@@ -45,7 +59,48 @@ export function CommandPalette({
 }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
+  const [remoteItems, setRemoteItems] = useState<CommandItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const q = query.trim();
+    if (q.length < 2) {
+      setRemoteItems([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .get<{ results?: Array<{ icon?: string; label: string; hint?: string; target?: string }> }>(
+          `/api/search?q=${encodeURIComponent(q)}`
+        )
+        .then(res => {
+          if (cancelled) return;
+          const list = Array.isArray(res?.results) ? res.results : [];
+          setRemoteItems(
+            list.slice(0, 8).map((r, idx) => {
+              const targetRoute: RouteId = (r.target && TARGET_ROUTE_MAP[r.target]) || 'overview';
+              return {
+                id: `remote-${idx}-${r.label}`,
+                group: 'Найдено в базе',
+                label: r.label,
+                hint: r.hint,
+                icon: <span className="text-sm leading-none">{r.icon || '🔎'}</span>,
+                run: () => onNavigate(targetRoute),
+              };
+            })
+          );
+        })
+        .catch(() => {
+          if (!cancelled) setRemoteItems([]);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, query, onNavigate]);
 
   const items: CommandItem[] = useMemo(
     () => [
@@ -72,14 +127,16 @@ export function CommandPalette({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      item =>
-        item.label.toLowerCase().includes(q) ||
-        item.group.toLowerCase().includes(q) ||
-        (item.hint?.toLowerCase().includes(q) ?? false)
-    );
-  }, [items, query]);
+    const local = !q
+      ? items
+      : items.filter(
+          item =>
+            item.label.toLowerCase().includes(q) ||
+            item.group.toLowerCase().includes(q) ||
+            (item.hint?.toLowerCase().includes(q) ?? false)
+        );
+    return q.length >= 2 ? [...remoteItems, ...local] : local;
+  }, [items, remoteItems, query]);
 
   useEffect(() => {
     if (open) {
